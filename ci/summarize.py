@@ -5,9 +5,11 @@ Usage: python3 ci/summarize.py <results-dir> [<out-dir>]
   <results-dir>: holds <project>/repeat-<n>/ from each job (env.properties, cells/<scenario>-<config>/...)
   <out-dir>:     where results.csv and summary.md go (default: <results-dir>)
 
-results.csv has one row per measured build. summary.md has, per project, scenario and configuration, the median and
-min-max over all measured builds, the range of the per-job medians and the largest within-job spread; then the
-Gradle/Maven ratios (default vs default, tuned vs tuned) and the runner specs.
+results.csv has one row per measured build. summary.md leads with the Gradle/Maven ratios (default vs default, tuned
+vs tuned) per job: each job runs every configuration on one VM, so its ratio holds across runner CPU models. Then, per
+project, scenario, configuration and runner CPU model, the median and min-max over the measured builds, the range of
+the per-job medians and the largest within-job spread: absolute times differ by CPU model, so they are never pooled
+across models. Then the runner specs.
 """
 import csv
 import datetime
@@ -100,10 +102,11 @@ def main():
         w.writeheader()
         w.writerows(rows)
 
-    # Group: (project, scenario, config) -> repeat -> [wall]
-    g = {}
+    # Group: (project, scenario, config) -> repeat -> [wall]; the CPU model of each job (project, repeat)
+    g, cpu = {}, {}
     for r in rows:
         g.setdefault((r["project"], r["scenario"], r["config"]), {}).setdefault(r["repeat"], []).append(r["wall_s"])
+        cpu[(r["project"], r["repeat"])] = r["cpu_model"] or "unknown CPU"
 
     def order(xs, ref):
         return sorted(xs, key=lambda x: (ref.index(x) if x in ref else len(ref), x))
@@ -114,21 +117,6 @@ def main():
               + (f", workflow run {', '.join(run_ids)}" if run_ids else "") + ". Times in seconds, wall clock.")
     md.append("")
     projects = order({k[0] for k in g}, PROJECTS)
-    for p in projects:
-        md += [f"## {p}", "",
-               "| Scenario | Config | Jobs | Builds | Median | Min–max | Job medians | Max within-job spread |",
-               "|---|---|---:|---:|---:|---:|---:|---:|"]
-        for s in order({k[1] for k in g if k[0] == p}, list(SCENARIOS)):
-            for cfg in order({k[2] for k in g if k[:2] == (p, s)}, CONFIGS):
-                per_job = g[(p, s, cfg)]
-                allv = [v for vs in per_job.values() for v in vs]
-                meds = [statistics.median(vs) for vs in per_job.values()]
-                spread = max((max(vs) - min(vs)) / statistics.median(vs) for vs in per_job.values())
-                md.append(f"| {SCENARIOS.get(s, s)} | {CONFIG_NAMES.get(cfg, cfg)} | {len(per_job)} | {len(allv)} | "
-                          f"{fmt(statistics.median(allv))} | {fmt(min(allv))}–{fmt(max(allv))} | "
-                          f"{fmt(min(meds))}–{fmt(max(meds))} | {spread:.1%} |")
-        md.append("")
-
     md += ["## Gradle/Maven ratios", "",
            "Gradle median time divided by Maven median time; below 1 means Gradle is faster. "
            "Overall: ratio of the medians over all builds. Per job: the same ratio within each job (same VM), "
@@ -147,6 +135,22 @@ def main():
                 md.append(f"| {p} | {SCENARIOS.get(s, s)} | {pair} vs {pair} | {ga / ma:.2f} | "
                           f"{statistics.median(per):.2f} | {min(per):.2f}–{max(per):.2f} | {len(per)} |")
     md.append("")
+
+    for p in projects:
+        md += [f"## {p}", "",
+               "| Scenario | Config | Runner CPU | Jobs | Builds | Median | Min–max | Job medians | Max within-job spread |",
+               "|---|---|---|---:|---:|---:|---:|---:|---:|"]
+        for s in order({k[1] for k in g if k[0] == p}, list(SCENARIOS)):
+            for cfg, model in [(c, m) for c in order({k[2] for k in g if k[:2] == (p, s)}, CONFIGS)
+                               for m in sorted({cpu[(p, j)] for j in g[(p, s, c)]})]:
+                per_job = {j: vs for j, vs in g[(p, s, cfg)].items() if cpu[(p, j)] == model}
+                allv = [v for vs in per_job.values() for v in vs]
+                meds = [statistics.median(vs) for vs in per_job.values()]
+                spread = max((max(vs) - min(vs)) / statistics.median(vs) for vs in per_job.values())
+                md.append(f"| {SCENARIOS.get(s, s)} | {CONFIG_NAMES.get(cfg, cfg)} | {model} | {len(per_job)} | {len(allv)} | "
+                          f"{fmt(statistics.median(allv))} | {fmt(min(allv))}–{fmt(max(allv))} | "
+                          f"{fmt(min(meds))}–{fmt(max(meds))} | {spread:.1%} |")
+        md.append("")
 
     md += ["## Runners", "", "| OS | Image | CPU | vCPU | Memory (GB) | Java | Maven | Gradle | hyperfine | Jobs |",
            "|---|---|---|---:|---:|---|---|---|---|---:|"]

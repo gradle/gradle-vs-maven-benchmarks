@@ -63,9 +63,10 @@ Actions → **benchmark** → **Run workflow**. Inputs:
 | `scenarios` | `s2,s8,s9` | comma-separated |
 
 Each job uploads a `results-<project>-<repeat>` artifact with hyperfine JSON, build logs and the runner record. A final
-job combines them into `results.csv` (one row per measured build) and `summary.md` (median and min–max per project,
-scenario and config, Gradle/Maven ratios, runner specs), uploads both as the `summary` artifact and shows
-`summary.md` on the run page.
+job combines them into `results.csv` (one row per measured build) and `summary.md`, uploads both as the `summary`
+artifact and shows `summary.md` on the run page. `summary.md` leads with the Gradle/Maven ratio within each job, which
+holds across runners. Absolute times (median and min–max) follow per project, scenario, config and runner CPU model:
+GitHub assigns runners with different CPUs, and their times differ by about 25 %, so they are never pooled.
 
 To run one project locally (Linux x86_64 or macOS, JDK 21 in `JAVA_HOME`):
 
