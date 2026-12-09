@@ -1,0 +1,12 @@
+# Local and CI work copies, tools, user homes and caches
+/work/
+# Job output (summaries for publication are added explicitly)
+/results/
+/summary/
+# Build output
+build/
+target/
+.gradle/
+.kotlin/
+node_modules/
+.DS_Store

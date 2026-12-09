@@ -1,0 +1,83 @@
+{
+  "annotations": {
+    "changelogDate": "20160208210112"
+  },
+  "dto": "mapstruct",
+  "fields": [],
+  "fluentMethods": true,
+  "name": "TestMapstruct",
+  "pagination": "no",
+  "relationships": [
+    {
+      "otherEntityName": "testManyRelPaginDTO",
+      "otherEntityRelationshipName": "backTestMapstructOwnerOneToOne",
+      "ownerSide": true,
+      "relationshipName": "testMapstructOwnerOneToOne",
+      "relationshipSide": "left",
+      "relationshipType": "one-to-one"
+    },
+    {
+      "otherEntityName": "testManyRelPaginDTO",
+      "otherEntityRelationshipName": "backTestMapstructOwnerManyToMany",
+      "ownerSide": true,
+      "relationshipName": "testMapstructOwnerManyToMany",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-many"
+    },
+    {
+      "otherEntityName": "testManyRelPaginDTO",
+      "otherEntityRelationshipName": "backTestMapstructOwnerManyToOne",
+      "relationshipName": "testMapstructOwnerManyToOne",
+      "relationshipSide": "right",
+      "relationshipType": "many-to-one"
+    },
+    {
+      "otherEntityName": "testManyRelPaginDTO",
+      "otherEntityRelationshipName": "backTestMapstructBackOneToOne",
+      "ownerSide": false,
+      "relationshipName": "testMapstructBackOneToOne",
+      "relationshipSide": "right",
+      "relationshipType": "one-to-one"
+    },
+    {
+      "otherEntityName": "testManyRelPaginDTO",
+      "otherEntityRelationshipName": "backTestMapstructBackManyToMany",
+      "ownerSide": false,
+      "relationshipName": "testMapstructBackManyToMany",
+      "relationshipSide": "right",
+      "relationshipType": "many-to-many"
+    },
+    {
+      "otherEntityName": "testManyRelPaginDTO",
+      "otherEntityRelationshipName": "backTestMapstructBackManyToOne",
+      "relationshipName": "testMapstructBackManyToOne",
+      "relationshipSide": "left",
+      "relationshipType": "one-to-many"
+    },
+    {
+      "otherEntityField": "login",
+      "otherEntityName": "user",
+      "relationshipName": "userManyToOne",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one"
+    },
+    {
+      "otherEntityField": "login",
+      "otherEntityName": "user",
+      "ownerSide": true,
+      "relationshipName": "userManyToMany",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-many"
+    },
+    {
+      "otherEntityField": "login",
+      "otherEntityName": "user",
+      "ownerSide": true,
+      "relationshipName": "userOneToOne",
+      "relationshipSide": "left",
+      "relationshipType": "one-to-one"
+    }
+  ],
+  "searchEngine": "no",
+  "service": "no"
+}

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+    <!--
+        Added the constraints for entity Place.
+    -->
+    <changeSet id="20170626061521-2" author="jhipster">
+
+        <addForeignKeyConstraint baseColumnNames="place_id"
+                                 baseTableName="rel_place__preferred_division"
+                                 constraintName="fk_rel_place__preferred_division__place_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="place"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="preferred_division_id"
+                                 baseTableName="rel_place__preferred_division"
+                                 constraintName="fk_rel_place__preferred_division__preferred_division_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="division"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="owner_id"
+                                 baseTableName="place"
+                                 constraintName="fk_place__owner_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="division"
+                                 />
+    </changeSet>
+</databaseChangeLog>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Minimal config: local cache only, defaults otherwise (same as Phase 0). The cache location is passed per tool
+     with -Dmaven.build.cache.location so Maven 3.9 and Maven 4 do not share entries. -->
+<cache>
+  <configuration>
+    <enabled>true</enabled>
+    <hashAlgorithm>XX</hashAlgorithm>
+  </configuration>
+</cache>

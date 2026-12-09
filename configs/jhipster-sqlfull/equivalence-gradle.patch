@@ -1,0 +1,49 @@
+--- a/build.gradle
++++ b/build.gradle
+@@ -30,6 +30,13 @@
+ }
+ 
+ apply from: "gradle/spring-boot.gradle"
++
++// Benchmark equivalence (gradle-v-maven, PLAN.md decisions 10 and 17): no formatter, checkstyle/nohttp, modernizer
++// or JaCoCo work. pom.xml unbinds the same Maven plugins with <phase>none</phase> (spotless, checkstyle, enforcer, modernizer, jacoco).
++gradle.startParameter.excludedTaskNames += ["spotlessCheck", "checkstyleMain", "checkstyleNohttp", "modernizer"]
++tasks.withType(Test).configureEach {
++    jacoco.enabled = false
++}
+ apply from: "gradle/liquibase.gradle"
+ // jhipster-needle-gradle-apply-from - JHipster will add additional gradle scripts to be applied here
+ 
+--- a/gradle/spring-boot.gradle
++++ b/gradle/spring-boot.gradle
+@@ -42,7 +42,8 @@
+         events = ['FAILED', 'SKIPPED']
+         exceptionFormat = "full"
+     }
+-    jvmArgs += '-Xmx512m'
++    // Benchmark equivalence (PLAN.md decision 14): same heap as surefire (pom.xml argLine -Xmx1G) and integrationTest.
++    maxHeapSize = "1G"
+ 
+     systemProperty('spring.profiles.active', springTestProfiles)
+ 
+--- a/gradle/profile_dev.gradle
++++ b/gradle/profile_dev.gradle
+@@ -24,11 +24,15 @@
+ 
+ 
+ processResources {
+-    inputs.property('version', version)
+-    inputs.property('springProfiles', springProfiles)
++    // Benchmark (gradle-v-maven): configuration cache compatibility for the tuned config. The filter closure must not
++    // reference the build script ('version') at execution time; capture plain values instead. Same output.
++    def projectVersion = version.toString()
++    def profiles = springProfiles.toString()
++    inputs.property('version', projectVersion)
++    inputs.property('springProfiles', profiles)
+     filesMatching("config/**/*.yml") {
+         filter {
+-            it.replace("@project.version@", version).replace("@spring.profiles.active@", springProfiles)
++            it.replace("@project.version@", projectVersion).replace("@spring.profiles.active@", profiles)
+         }
+     }
+ }

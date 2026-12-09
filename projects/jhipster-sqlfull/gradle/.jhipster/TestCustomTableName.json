@@ -1,0 +1,78 @@
+{
+  "annotations": {
+    "changelogDate": "20160208210109"
+  },
+  "dto": "no",
+  "entityTableName": "test_custom_table_name_entity",
+  "fields": [],
+  "fluentMethods": true,
+  "name": "TestCustomTableName",
+  "pagination": "no",
+  "relationships": [
+    {
+      "otherEntityName": "testManyToOne",
+      "otherEntityRelationshipName": "testCustomTableName",
+      "relationshipName": "testManyToOne",
+      "relationshipSide": "left",
+      "relationshipType": "one-to-many"
+    },
+    {
+      "otherEntityName": "testManyToMany",
+      "otherEntityRelationshipName": "testCustomTableName",
+      "ownerSide": false,
+      "relationshipName": "testManyToMany",
+      "relationshipSide": "right",
+      "relationshipType": "many-to-many"
+    },
+    {
+      "otherEntityName": "testOneToOne",
+      "otherEntityRelationshipName": "testCustomTableName",
+      "ownerSide": false,
+      "relationshipName": "testOneToOne",
+      "relationshipSide": "right",
+      "relationshipType": "one-to-one"
+    },
+    {
+      "otherEntityField": "id",
+      "otherEntityName": "testEntity",
+      "relationshipName": "testEntity",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityField": "login",
+      "otherEntityName": "user",
+      "relationshipName": "userOneToMany",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one"
+    },
+    {
+      "otherEntityField": "login",
+      "otherEntityName": "user",
+      "ownerSide": true,
+      "relationshipName": "userManyToMany",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-many"
+    },
+    {
+      "otherEntityField": "login",
+      "otherEntityName": "user",
+      "otherEntityRelationshipName": "parent",
+      "ownerSide": true,
+      "relationshipName": "userOneToOne",
+      "relationshipSide": "left",
+      "relationshipType": "one-to-one"
+    },
+    {
+      "otherEntityField": "id",
+      "otherEntityName": "superMegaLargeTestEntity",
+      "relationshipName": "superMegaLargeTestEntity",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    }
+  ],
+  "searchEngine": "no",
+  "service": "no"
+}

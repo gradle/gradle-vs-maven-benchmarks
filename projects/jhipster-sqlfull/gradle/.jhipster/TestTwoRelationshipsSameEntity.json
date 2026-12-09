@@ -1,0 +1,64 @@
+{
+  "angularJSSuffix": "mySuffix",
+  "annotations": {
+    "changelogDate": "20160208210116"
+  },
+  "dto": "no",
+  "entityTableName": "test_multiple_rel",
+  "fields": [],
+  "fluentMethods": true,
+  "name": "TestTwoRelationshipsSameEntity",
+  "pagination": "no",
+  "relationships": [
+    {
+      "otherEntityField": "id",
+      "otherEntityName": "testEntity",
+      "otherEntityRelationshipName": "firstTestTwoRelationshipsSameEntity",
+      "relationshipName": "firstRelationship",
+      "relationshipSide": "right",
+      "relationshipType": "many-to-one"
+    },
+    {
+      "otherEntityField": "id",
+      "otherEntityName": "testEntity",
+      "otherEntityRelationshipName": "secondTestTwoRelationshipsSameEntity",
+      "relationshipName": "secondRelationship",
+      "relationshipSide": "right",
+      "relationshipType": "many-to-one"
+    },
+    {
+      "otherEntityName": "user",
+      "ownerSide": true,
+      "relationshipName": "userOne",
+      "relationshipSide": "left",
+      "relationshipType": "one-to-one"
+    },
+    {
+      "otherEntityName": "user",
+      "ownerSide": true,
+      "relationshipName": "userTwo",
+      "relationshipSide": "left",
+      "relationshipType": "one-to-one"
+    },
+    {
+      "otherEntityField": "id",
+      "otherEntityName": "division",
+      "otherEntityRelationshipName": "firstTestTwoRelationshipsSameEntity",
+      "relationshipName": "firstUniqueRequiredRelation",
+      "relationshipSide": "right",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityField": "id",
+      "otherEntityName": "division",
+      "otherEntityRelationshipName": "secondTestTwoRelationshipsSameEntity",
+      "relationshipName": "secondUniqueRequiredRelation",
+      "relationshipSide": "right",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    }
+  ],
+  "searchEngine": "no",
+  "service": "no"
+}

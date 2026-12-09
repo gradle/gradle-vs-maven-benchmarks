@@ -1,0 +1,14 @@
+// Application definition for the gradle-v-maven JHipster sample (sqlfull variant, PLAN.md decision 20). The two files
+// app-maven.jdl and app-gradle.jdl differ only in buildTool. Entities: generator-jhipster v9.5.0's own CI entity set
+// 'sqlfull' (41 entities; list in .blueprint/generate-sample/support/copy-entity-samples.ts, JSON files from
+// .blueprint/generate-sample/templates/test-integration/samples/.jhipster/ at tag v9.5.0), copied unmodified to
+// entities/ (git blob SHA-1s in entities.git-blob-sha1.tsv). Every other option is JHipster 9.5.0's default (monolith,
+// JWT, PostgreSQL in prod), except devDatabaseType: H2 instead of PostgreSQL, so the tests run without Docker.
+application {
+  config {
+    baseName jhipster
+    buildTool maven
+    devDatabaseType h2Disk
+    skipClient true
+  }
+}

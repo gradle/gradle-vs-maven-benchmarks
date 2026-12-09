@@ -1,0 +1,78 @@
+{
+  "angularJSSuffix": "mySuffix",
+  "annotations": {
+    "changelogDate": "20160208211541"
+  },
+  "dto": "no",
+  "fields": [],
+  "fluentMethods": true,
+  "name": "TestOneToOne",
+  "pagination": "no",
+  "relationships": [
+    {
+      "otherEntityField": "id",
+      "otherEntityName": "testEntity",
+      "otherEntityRelationshipName": "testOneToOne",
+      "ownerSide": true,
+      "relationshipName": "testEntity",
+      "relationshipSide": "left",
+      "relationshipType": "one-to-one"
+    },
+    {
+      "otherEntityField": "id",
+      "otherEntityName": "testServiceClass",
+      "otherEntityRelationshipName": "testOneToOne",
+      "ownerSide": true,
+      "relationshipName": "testServiceClass",
+      "relationshipSide": "left",
+      "relationshipType": "one-to-one"
+    },
+    {
+      "otherEntityField": "id",
+      "otherEntityName": "testServiceImpl",
+      "otherEntityRelationshipName": "testOneToOne",
+      "ownerSide": true,
+      "relationshipName": "testServiceImpl",
+      "relationshipSide": "left",
+      "relationshipType": "one-to-one"
+    },
+    {
+      "otherEntityField": "id",
+      "otherEntityName": "testInfiniteScroll",
+      "otherEntityRelationshipName": "testOneToOne",
+      "ownerSide": true,
+      "relationshipName": "testInfiniteScroll",
+      "relationshipSide": "left",
+      "relationshipType": "one-to-one"
+    },
+    {
+      "otherEntityField": "id",
+      "otherEntityName": "testPagination",
+      "otherEntityRelationshipName": "testOneToOne",
+      "ownerSide": true,
+      "relationshipName": "testPagination",
+      "relationshipSide": "left",
+      "relationshipType": "one-to-one"
+    },
+    {
+      "otherEntityField": "id",
+      "otherEntityName": "testCustomTableName",
+      "otherEntityRelationshipName": "testOneToOne",
+      "ownerSide": true,
+      "relationshipName": "testCustomTableName",
+      "relationshipSide": "left",
+      "relationshipType": "one-to-one"
+    },
+    {
+      "otherEntityField": "id",
+      "otherEntityName": "superMegaLargeTestEntity",
+      "otherEntityRelationshipName": "superMegaLargeTestOneToOne",
+      "ownerSide": true,
+      "relationshipName": "superMegaLargeTestEntity",
+      "relationshipSide": "left",
+      "relationshipType": "one-to-one"
+    }
+  ],
+  "searchEngine": "no",
+  "service": "no"
+}

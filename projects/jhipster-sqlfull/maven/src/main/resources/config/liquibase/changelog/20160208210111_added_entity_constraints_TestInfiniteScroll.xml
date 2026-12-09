@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+    <!--
+        Added the constraints for entity TestInfiniteScroll.
+    -->
+    <changeSet id="20160208210111-2" author="jhipster">
+
+        <addForeignKeyConstraint baseColumnNames="user_one_to_many_id"
+                                 baseTableName="test_infinite_scroll"
+                                 constraintName="fk_test_infinite_scroll__user_one_to_many_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="jhi_user"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="test_infinite_scroll_id"
+                                 baseTableName="rel_test_infinite_scroll__user_many_to_many"
+                                 constraintName="fk_rel_test_infinite_scroll__us__test_infinite_scroll_10_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="test_infinite_scroll"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="user_many_to_many_id"
+                                 baseTableName="rel_test_infinite_scroll__user_many_to_many"
+                                 constraintName="fk_rel_test_infinite_scroll__us__user_many_to_many_10_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="jhi_user"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="user_one_to_one_id"
+                                 baseTableName="test_infinite_scroll"
+                                 constraintName="fk_test_infinite_scroll__user_one_to_one_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="jhi_user"
+                                 />
+    </changeSet>
+</databaseChangeLog>

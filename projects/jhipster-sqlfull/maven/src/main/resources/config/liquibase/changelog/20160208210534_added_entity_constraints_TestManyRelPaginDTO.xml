@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+    <!--
+        Added the constraints for entity TestManyRelPaginDTO.
+    -->
+    <changeSet id="20160208210534-2" author="jhipster">
+
+        <addForeignKeyConstraint baseColumnNames="back_test_mapstruct_back_one_to_one_id"
+                                 baseTableName="test_many_many_pagination_dto"
+                                 constraintName="fk_test_many_many_pagination_dt__back_test_mapstruct_back_12_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="test_mapstruct"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="test_many_many_pagination_dto_id"
+                                 baseTableName="rel_test_many_many_pagination_dto__back_test_mapstruct_back__c7"
+                                 constraintName="fk_rel_test_many_many_paginatio__test_many_many_paginatio_9b_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="test_many_many_pagination_dto"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="back_test_mapstruct_back_many_to_many_id"
+                                 baseTableName="rel_test_many_many_pagination_dto__back_test_mapstruct_back__c7"
+                                 constraintName="fk_rel_test_many_many_paginatio__back_test_mapstruct_back_bd_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="test_mapstruct"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="back_test_mapstruct_back_many_to_one_id"
+                                 baseTableName="test_many_many_pagination_dto"
+                                 constraintName="fk_test_many_many_pagination_dt__back_test_mapstruct_back_18_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="test_mapstruct"
+                                 />
+    </changeSet>
+</databaseChangeLog>

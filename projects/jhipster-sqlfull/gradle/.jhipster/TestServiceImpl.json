@@ -1,0 +1,62 @@
+{
+  "annotations": {
+    "changelogDate": "20160208210115"
+  },
+  "dto": "no",
+  "fields": [],
+  "fluentMethods": true,
+  "jpaMetamodelFiltering": true,
+  "name": "TestServiceImpl",
+  "pagination": "no",
+  "relationships": [
+    {
+      "otherEntityName": "testManyToOne",
+      "otherEntityRelationshipName": "testServiceImpl",
+      "relationshipName": "testManyToOne",
+      "relationshipSide": "left",
+      "relationshipType": "one-to-many"
+    },
+    {
+      "otherEntityName": "testManyToMany",
+      "otherEntityRelationshipName": "testServiceImpl",
+      "ownerSide": false,
+      "relationshipName": "testManyToMany",
+      "relationshipSide": "right",
+      "relationshipType": "many-to-many"
+    },
+    {
+      "otherEntityName": "testOneToOne",
+      "otherEntityRelationshipName": "testServiceImpl",
+      "ownerSide": false,
+      "relationshipName": "testOneToOne",
+      "relationshipSide": "right",
+      "relationshipType": "one-to-one"
+    },
+    {
+      "otherEntityField": "login",
+      "otherEntityName": "user",
+      "relationshipName": "userOneToMany",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one"
+    },
+    {
+      "otherEntityField": "login",
+      "otherEntityName": "user",
+      "ownerSide": true,
+      "relationshipName": "userManyToMany",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-many"
+    },
+    {
+      "otherEntityField": "login",
+      "otherEntityName": "user",
+      "otherEntityRelationshipName": "parent",
+      "ownerSide": true,
+      "relationshipName": "userOneToOne",
+      "relationshipSide": "left",
+      "relationshipType": "one-to-one"
+    }
+  ],
+  "searchEngine": "no",
+  "service": "serviceImpl"
+}

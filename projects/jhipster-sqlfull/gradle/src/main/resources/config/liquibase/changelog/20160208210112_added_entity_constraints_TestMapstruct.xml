@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+    <!--
+        Added the constraints for entity TestMapstruct.
+    -->
+    <changeSet id="20160208210112-2" author="jhipster">
+
+        <addForeignKeyConstraint baseColumnNames="test_mapstruct_owner_one_to_one_id"
+                                 baseTableName="test_mapstruct"
+                                 constraintName="fk_test_mapstruct__test_mapstruct_owner_one_to_one_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="test_many_many_pagination_dto"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="test_mapstruct_id"
+                                 baseTableName="rel_test_mapstruct__test_mapstruct_owner_many_to_many"
+                                 constraintName="fk_rel_test_mapstruct__test_map__test_mapstruct_1f_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="test_mapstruct"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="test_mapstruct_owner_many_to_many_id"
+                                 baseTableName="rel_test_mapstruct__test_mapstruct_owner_many_to_many"
+                                 constraintName="fk_rel_test_mapstruct__test_map__test_mapstruct_owner_man_81_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="test_many_many_pagination_dto"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="test_mapstruct_owner_many_to_one_id"
+                                 baseTableName="test_mapstruct"
+                                 constraintName="fk_test_mapstruct__test_mapstruct_owner_many_to_one_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="test_many_many_pagination_dto"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="user_many_to_one_id"
+                                 baseTableName="test_mapstruct"
+                                 constraintName="fk_test_mapstruct__user_many_to_one_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="jhi_user"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="test_mapstruct_id"
+                                 baseTableName="rel_test_mapstruct__user_many_to_many"
+                                 constraintName="fk_rel_test_mapstruct__user_many_to_many__test_mapstruct_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="test_mapstruct"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="user_many_to_many_id"
+                                 baseTableName="rel_test_mapstruct__user_many_to_many"
+                                 constraintName="fk_rel_test_mapstruct__user_many_to_many__user_many_to_many_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="jhi_user"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="user_one_to_one_id"
+                                 baseTableName="test_mapstruct"
+                                 constraintName="fk_test_mapstruct__user_one_to_one_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="jhi_user"
+                                 />
+    </changeSet>
+</databaseChangeLog>

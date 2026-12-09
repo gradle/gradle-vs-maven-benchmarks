@@ -1,0 +1,71 @@
+{
+  "angularJSSuffix": "mySuffixAlt",
+  "annotations": {
+    "changelogDate": "20181120190609"
+  },
+  "dto": "no",
+  "fields": [],
+  "fluentMethods": true,
+  "jpaMetamodelFiltering": false,
+  "name": "SuperMegaLargeTestEntity",
+  "pagination": "no",
+  "relationships": [
+    {
+      "otherEntityName": "testManyToOne",
+      "otherEntityRelationshipName": "superMegaLargeTestEntity",
+      "relationshipName": "superMegaLargeTestManyToOne",
+      "relationshipSide": "left",
+      "relationshipType": "one-to-many"
+    },
+    {
+      "otherEntityName": "testManyToMany",
+      "otherEntityRelationshipName": "superMegaLargeTestEntity",
+      "ownerSide": false,
+      "relationshipName": "superMegaLargeTestManyToMany",
+      "relationshipSide": "right",
+      "relationshipType": "many-to-many"
+    },
+    {
+      "otherEntityName": "testOneToOne",
+      "otherEntityRelationshipName": "superMegaLargeTestEntity",
+      "ownerSide": false,
+      "relationshipName": "superMegaLargeTestOneToOne",
+      "relationshipSide": "right",
+      "relationshipType": "one-to-one"
+    },
+    {
+      "otherEntityField": "login",
+      "otherEntityName": "user",
+      "relationshipName": "superMegaLargeUserOneToMany",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityField": "login",
+      "otherEntityName": "user",
+      "ownerSide": true,
+      "relationshipName": "superMegaLargeUserManyToMany",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-many"
+    },
+    {
+      "otherEntityField": "login",
+      "otherEntityName": "user",
+      "otherEntityRelationshipName": "parent",
+      "ownerSide": true,
+      "relationshipName": "superMegaLargeUserOneToOne",
+      "relationshipSide": "left",
+      "relationshipType": "one-to-one"
+    },
+    {
+      "otherEntityName": "testCustomTableName",
+      "otherEntityRelationshipName": "superMegaLargeTestEntity",
+      "relationshipName": "superMegaLargeTestCustomTableName",
+      "relationshipSide": "left",
+      "relationshipType": "one-to-many"
+    }
+  ],
+  "searchEngine": "no",
+  "service": "no"
+}

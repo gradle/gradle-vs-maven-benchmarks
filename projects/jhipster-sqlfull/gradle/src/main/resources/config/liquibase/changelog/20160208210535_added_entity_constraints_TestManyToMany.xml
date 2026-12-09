@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+    <!--
+        Added the constraints for entity TestManyToMany.
+    -->
+    <changeSet id="20160208210535-2" author="jhipster">
+
+        <addForeignKeyConstraint baseColumnNames="test_many_to_many_id"
+                                 baseTableName="rel_test_many_to_many__test_entity"
+                                 constraintName="fk_rel_test_many_to_many__test_entity__test_many_to_many_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="test_many_to_many"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="test_entity_id"
+                                 baseTableName="rel_test_many_to_many__test_entity"
+                                 constraintName="fk_rel_test_many_to_many__test_entity__test_entity_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="test_entity"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="test_many_to_many_id"
+                                 baseTableName="rel_test_many_to_many__test_service_class"
+                                 constraintName="fk_rel_test_many_to_many__test___test_many_to_many_09_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="test_many_to_many"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="test_service_class_id"
+                                 baseTableName="rel_test_many_to_many__test_service_class"
+                                 constraintName="fk_rel_test_many_to_many__test___test_service_class_3d_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="test_service_class"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="test_many_to_many_id"
+                                 baseTableName="rel_test_many_to_many__test_service_impl"
+                                 constraintName="fk_rel_test_many_to_many__test___test_many_to_many_40_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="test_many_to_many"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="test_service_impl_id"
+                                 baseTableName="rel_test_many_to_many__test_service_impl"
+                                 constraintName="fk_rel_test_many_to_many__test___test_service_impl_5b_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="test_service_impl"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="test_many_to_many_id"
+                                 baseTableName="rel_test_many_to_many__test_infinite_scroll"
+                                 constraintName="fk_rel_test_many_to_many__test___test_many_to_many_95_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="test_many_to_many"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="test_infinite_scroll_id"
+                                 baseTableName="rel_test_many_to_many__test_infinite_scroll"
+                                 constraintName="fk_rel_test_many_to_many__test___test_infinite_scroll_84_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="test_infinite_scroll"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="test_many_to_many_id"
+                                 baseTableName="rel_test_many_to_many__test_pagination"
+                                 constraintName="fk_rel_test_many_to_many__test_pagination__test_many_to_many_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="test_many_to_many"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="test_pagination_id"
+                                 baseTableName="rel_test_many_to_many__test_pagination"
+                                 constraintName="fk_rel_test_many_to_many__test_pagination__test_pagination_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="test_pagination"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="test_many_to_many_id"
+                                 baseTableName="rel_test_many_to_many__test_custom_table_name"
+                                 constraintName="fk_rel_test_many_to_many__test___test_many_to_many_07_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="test_many_to_many"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="test_custom_table_name_id"
+                                 baseTableName="rel_test_many_to_many__test_custom_table_name"
+                                 constraintName="fk_rel_test_many_to_many__test___test_custom_table_name_7d_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="test_custom_table_name_entity"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="test_many_to_many_id"
+                                 baseTableName="rel_test_many_to_many__super_mega_large_test_entity"
+                                 constraintName="fk_rel_test_many_to_many__super__test_many_to_many_34_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="test_many_to_many"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="super_mega_large_test_entity_id"
+                                 baseTableName="rel_test_many_to_many__super_mega_large_test_entity"
+                                 constraintName="fk_rel_test_many_to_many__super__super_mega_large_test_en_a5_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="super_mega_large_test_entity"
+                                 />
+    </changeSet>
+</databaseChangeLog>

@@ -1,0 +1,91 @@
+{
+  "annotations": {
+    "changelogDate": "20200820222306"
+  },
+  "applications": ["jhipster"],
+  "dto": "mapstruct",
+  "embedded": false,
+  "entityTableName": "jpa_filtering_relationship",
+  "fields": [
+    {
+      "fieldName": "createdBy",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "createdOn",
+      "fieldType": "Instant"
+    }
+  ],
+  "fluentMethods": true,
+  "jpaMetamodelFiltering": true,
+  "name": "JpaFilteringRelationship",
+  "pagination": "pagination",
+  "readOnly": false,
+  "relationships": [
+    {
+      "otherEntityField": "id",
+      "otherEntityName": "jpaFilteringOtherSide",
+      "otherEntityRelationshipName": "requiredOneToOneOtherSide",
+      "ownerSide": true,
+      "relationshipName": "requiredOneToOne",
+      "relationshipSide": "left",
+      "relationshipType": "one-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityField": "id",
+      "otherEntityName": "jpaFilteringOtherSide",
+      "otherEntityRelationshipName": "oneToOneOtherSide",
+      "ownerSide": true,
+      "relationshipName": "oneToOne",
+      "relationshipSide": "left",
+      "relationshipType": "one-to-one"
+    },
+    {
+      "otherEntityName": "jpaFilteringOtherSide",
+      "otherEntityRelationshipName": "oneToManyOtherSide",
+      "relationshipName": "oneToMany",
+      "relationshipSide": "left",
+      "relationshipType": "one-to-many"
+    },
+    {
+      "otherEntityField": "id",
+      "otherEntityName": "jpaFilteringOtherSide",
+      "otherEntityRelationshipName": "requiredManyToOneOtherSide",
+      "relationshipName": "requiredManyToOne",
+      "relationshipSide": "right",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules https://github.com/spring-projects/spring-data-jpa/issues/3690": "required"
+    },
+    {
+      "otherEntityField": "id",
+      "otherEntityName": "jpaFilteringOtherSide",
+      "otherEntityRelationshipName": "manyToOneOtherSide",
+      "relationshipName": "manyToOne",
+      "relationshipSide": "right",
+      "relationshipType": "many-to-one"
+    },
+    {
+      "otherEntityField": "id",
+      "otherEntityName": "jpaFilteringOtherSide",
+      "otherEntityRelationshipName": "requiredManyToManyOtherSide",
+      "ownerSide": true,
+      "relationshipName": "requiredManyToMany",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-many",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityField": "id",
+      "otherEntityName": "jpaFilteringOtherSide",
+      "otherEntityRelationshipName": "manyToManyOtherSide",
+      "ownerSide": true,
+      "relationshipName": "manyToMany",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-many"
+    }
+  ],
+  "searchEngine": "no",
+  "service": "serviceClass",
+  "skipUiGrouping": false
+}

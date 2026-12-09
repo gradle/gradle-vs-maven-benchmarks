@@ -1,0 +1,105 @@
+# Gradle vs Maven on GitHub Actions
+
+This repository measures how long Gradle and Maven take to build the same projects on GitHub-hosted runners. It is the
+CI part of a larger Gradle vs Maven benchmark; the developer-loop scenarios (no-op builds, incremental changes) are
+measured on a local machine and aren't covered here.
+
+Everything runs from one manually triggered workflow. Nothing runs on push.
+
+## What's measured
+
+**Projects**
+
+| Project | What it is |
+|---|---|
+| `spring-petclinic` | Spring PetClinic, cloned at a pinned commit (`projects/spring-petclinic.ref`) and patched so both builds do the same work (`configs/spring-petclinic/equivalence.patch`). |
+| `medium` | A generated 60-module Java 21 project with identical sources for both builds. `generator/Generator.java` writes it in the job; the job checks the tree against a known digest. |
+| `jhipster-sqlfull` | A JHipster 9.5.0 app with 41 entities, generated once with `--build-tool gradle` and once with `--build-tool maven` (`projects/jhipster-sqlfull/`), with patches in `configs/jhipster-sqlfull/`. |
+
+The patches remove quality and release checks (formatters, checkstyle, enforcer, JaCoCo, and similar) on both sides,
+set the same test JVM heap on both sides, and leave compile, test and JAR.
+
+**Configurations**
+
+| Config | Command |
+|---|---|
+| Gradle default | `./gradlew build` |
+| Gradle tuned | `./gradlew build --parallel --build-cache --configuration-cache` |
+| Maven 4 default | `mvn -B -ntp verify` |
+| Maven 4 tuned | `mvn -B -ntp -T 1C verify` with maven-build-cache-extension 1.3.0 (`configs/*/maven-tuned/.mvn/`) |
+
+Gradle 9.9.3 (each project's wrapper), Maven 4.0.0-rc-3, Temurin JDK 21. The build JVM gets `-Xmx2g` on both sides.
+S2 runs the tuned configs with the build cache off, so S8 is the only scenario that reads from it.
+
+**Scenarios**
+
+| # | Before each timed build (untimed) | Timed |
+|---|---|---|
+| S2 | Stop daemons; delete build output and the project's `.gradle/`. Dependencies are already downloaded; builds run offline. | `build` / `verify` |
+| S8 | One fill build populates the local build cache. Before each timed build: stop daemons; delete build output and `.gradle/`. The build cache stays. Tuned configs only. | `build` / `verify` |
+| S9 | Stop daemons; empty the Gradle user home (except the Gradle distribution), the local Maven repository and the Maven build cache. | `build` / `verify`, downloading dependencies |
+
+Every timed build runs in a fresh process. A fresh checkout has no configuration cache entry, so the Gradle tuned
+builds always store one and never reuse it.
+
+**Jobs.** One job per project and repeat, on its own `ubuntu-24.04` runner. Each job runs all four configs one after
+another on the same VM, so they share hardware; the starting config rotates with the repeat number. Per job and
+config: S2 has 1 warm-up and 3 measured builds, S8 has 1 fill and 3 measured builds, S9 has 2 measured builds. Each
+config has its own work copy, Gradle user home, local Maven repository and build cache. The job fails if any build
+fails, or if the Gradle and Maven builds of a pair (default/default, tuned/tuned) run a different number of tests per
+test class after S2.
+
+Timing uses [hyperfine](https://github.com/sharkdp/hyperfine). Each job also records the runner's CPU, core count,
+memory, disk, image version and tool versions, and the start and end time of every build.
+
+## Running it
+
+Actions → **benchmark** → **Run workflow**. Inputs:
+
+| Input | Default | |
+|---|---|---|
+| `projects` | `spring-petclinic,medium,jhipster-sqlfull` | comma-separated |
+| `repeats` | `5` | jobs per project |
+| `scenarios` | `s2,s8,s9` | comma-separated |
+
+Each job uploads a `results-<project>-<repeat>` artifact with hyperfine JSON, build logs and the runner record. A final
+job combines them into `results.csv` (one row per measured build) and `summary.md` (median and min–max per project,
+scenario and config, Gradle/Maven ratios, runner specs), uploads both as the `summary` artifact and shows
+`summary.md` on the run page.
+
+To run one project locally (Linux x86_64 or macOS, JDK 21 in `JAVA_HOME`):
+
+```bash
+ci/setup-tools.sh
+ci/run-project.sh spring-petclinic 1
+python3 ci/summarize.py results
+```
+
+`SCENARIOS=s2` limits the scenarios and `RUNS=1` sets every measured count to 1 for a quick check. Tools go to
+`work/tools`, work copies and caches to `$TMPDIR/bench-work` (set `BENCH_WORK` to change it; it must be outside any Git
+repository), results to `results/`.
+
+## Layout
+
+```
+.github/workflows/benchmark.yml   the workflow
+ci/setup-tools.sh                 Maven and hyperfine, checksums verified; checks the JDK
+ci/run-project.sh                 one job: work copies, priming, S2, equivalence guard, S8, S9
+ci/prepare-build.sh               the untimed step before each build
+ci/env-record.sh                  runner and tool record
+ci/equivalence-guard.sh           test counts per class, Gradle vs Maven
+ci/summarize.py                   results.csv and summary.md
+generator/                        generator for `medium`, its inputs and the expected tree digest
+projects/                         PetClinic reference and the vendored JHipster apps
+configs/                          equivalence patches and the tuned Maven .mvn overlay
+```
+
+## License
+
+Apache License 2.0, see [LICENSE](LICENSE).
+
+Third-party code in this repository or fetched by the workflow keeps its own license:
+
+- Spring PetClinic is licensed under Apache-2.0. The workflow clones it; the patch in `configs/spring-petclinic/`
+  applies to it.
+- The apps in `projects/jhipster-sqlfull/` are output of the JHipster generator, licensed under Apache-2.0.

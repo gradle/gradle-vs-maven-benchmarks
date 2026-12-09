@@ -1,0 +1,111 @@
+name: benchmark
+
+# Manual only: never runs on push or pull request.
+on:
+  workflow_dispatch:
+    inputs:
+      projects:
+        description: "Comma-separated: spring-petclinic, medium, jhipster-sqlfull"
+        type: string
+        default: "spring-petclinic,medium,jhipster-sqlfull"
+      repeats:
+        description: "Jobs per project (each on its own VM)"
+        type: number
+        default: 5
+      scenarios:
+        description: "Comma-separated: s2, s8, s9"
+        type: string
+        default: "s2,s8,s9"
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - id: matrix
+        env:
+          PROJECTS: ${{ inputs.projects }}
+          REPEATS: ${{ inputs.repeats }}
+          SCENARIOS: ${{ inputs.scenarios }}
+        run: |
+          python3 - <<'EOF'
+          import json, os, sys
+          projects = [p.strip() for p in os.environ["PROJECTS"].split(",") if p.strip()]
+          scenarios = [s.strip() for s in os.environ["SCENARIOS"].split(",") if s.strip()]
+          repeats = int(os.environ["REPEATS"])
+          bad = [p for p in projects if p not in ("spring-petclinic", "medium", "jhipster-sqlfull")]
+          bad += [s for s in scenarios if s not in ("s2", "s8", "s9")]
+          if bad or not projects or not scenarios or not 1 <= repeats <= 20:
+              sys.exit(f"invalid inputs: {bad or 'empty list or repeats outside 1-20'}")
+          matrix = {"project": projects, "repeat": list(range(1, repeats + 1))}
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"matrix={json.dumps(matrix)}\n")
+          print(json.dumps(matrix))
+          EOF
+
+  bench:
+    needs: plan
+    name: ${{ matrix.project }} repeat ${{ matrix.repeat }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21.0.13"
+          # setup-java writes a settings.xml for publishing; keep it out of ~/.m2 so the Maven builds don't read it.
+          settings-path: ${{ runner.temp }}/setup-java
+      - name: Set up tools
+        run: ci/setup-tools.sh
+      - name: Run benchmark
+        env:
+          PROJECT: ${{ matrix.project }}
+          REPEAT: ${{ matrix.repeat }}
+          SCENARIOS: ${{ inputs.scenarios }}
+        run: ci/run-project.sh "$PROJECT" "$REPEAT"
+      - name: Upload results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: results-${{ matrix.project }}-${{ matrix.repeat }}
+          path: results/
+          if-no-files-found: error
+          retention-days: 90
+
+  summarize:
+    needs: bench
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: results-*
+          path: results
+          merge-multiple: true
+      - name: Summarize
+        run: |
+          python3 ci/summarize.py results summary
+          cat summary/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload summary
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: summary
+          path: |
+            summary/results.csv
+            summary/summary.md
+          retention-days: 90

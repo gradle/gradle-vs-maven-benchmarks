@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+    <!--
+        Added the constraints for entity SuperMegaLargeTestEntity.
+    -->
+    <changeSet id="20181120190609-2" author="jhipster">
+
+        <addForeignKeyConstraint baseColumnNames="super_mega_large_user_one_to_many_id"
+                                 baseTableName="super_mega_large_test_entity"
+                                 constraintName="fk_super_mega_large_test_entity__super_mega_large_user_on_b0_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="jhi_user"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="super_mega_large_test_entity_id"
+                                 baseTableName="rel_super_mega_large_test_entity__super_mega_large_user_many_3f"
+                                 constraintName="fk_rel_super_mega_large_test_en__super_mega_large_test_en_a1_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="super_mega_large_test_entity"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="super_mega_large_user_many_to_many_id"
+                                 baseTableName="rel_super_mega_large_test_entity__super_mega_large_user_many_3f"
+                                 constraintName="fk_rel_super_mega_large_test_en__super_mega_large_user_ma_87_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="jhi_user"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="super_mega_large_user_one_to_one_id"
+                                 baseTableName="super_mega_large_test_entity"
+                                 constraintName="fk_super_mega_large_test_entity__super_mega_large_user_on_e6_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="jhi_user"
+                                 />
+    </changeSet>
+</databaseChangeLog>
