@@ -1,0 +1,3 @@
+# Keep Windows scripts byte-identical (CRLF): the generated medium tree is checked against a digest.
+*.bat -text
+*.cmd -text
