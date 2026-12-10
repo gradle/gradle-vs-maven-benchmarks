@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Runs the CI benchmark for one project on this machine: four configurations, scenarios S2, S8 and S9 (CI_PLAN.md).
+# Runs the CI benchmark for one project on this machine: four configurations, scenarios S2-S9 (CI_PLAN.md).
 # Usage: ci/run-project.sh <project> <repeat>
 #   project: spring-petclinic | medium | jhipster-sqlfull
 #   repeat:  1-based job index; it rotates the configuration order (repeat 1: 1-4, repeat 2: 2-4,1, ...)
 # Environment (all optional):
-#   SCENARIOS      comma-separated subset of s2,s8,s9 (default: all three)
-#   RUNS           measured builds per cell for every scenario, for quick local checks (default: S2 3, S8 3, S9 2)
+#   SCENARIOS      comma-separated subset of s2,s3,s4,s5,s6,s7,s8,s9 (default: all)
+#   RUNS           measured builds per cell for every scenario, for quick local checks (default: S2-S8 3, S9 2)
 #   BENCH_TOOLS    tools installed by ci/setup-tools.sh (default: work/tools)
 #   BENCH_WORK     work copies, user homes and caches (default: $RUNNER_TEMP/bench-work, else $TMPDIR/bench-work).
 #                  Must be outside any Git repository: PetClinic's Maven build runs git-commit-id-maven-plugin, which
@@ -19,11 +19,11 @@ PROJECT="${1:?usage: ci/run-project.sh <project> <repeat>}"
 REPEAT="${2:?usage: ci/run-project.sh <project> <repeat>}"
 case "$PROJECT" in spring-petclinic|medium|jhipster-sqlfull) ;; *) echo "unknown project $PROJECT" >&2; exit 2 ;; esac
 [[ "$REPEAT" =~ ^[1-9][0-9]*$ ]] || { echo "repeat must be a positive integer" >&2; exit 2; }
-SCENARIOS="${SCENARIOS:-s2,s8,s9}"
-for s in ${SCENARIOS//,/ }; do case "$s" in s2|s8|s9) ;; *) echo "unknown scenario $s" >&2; exit 2 ;; esac; done
+SCENARIOS="${SCENARIOS:-s2,s3,s4,s5,s6,s7,s8,s9}"
+for s in ${SCENARIOS//,/ }; do case "$s" in s2|s3|s4|s5|s6|s7|s8|s9) ;; *) echo "unknown scenario $s" >&2; exit 2 ;; esac; done
 has() { [[ ",$SCENARIOS," == *",$1,"* ]]; }
 
-# Counts per job (CI_PLAN.md "Job design"): S2 1 warm-up + 3 measured; S8 1 fill + 3 measured; S9 2 measured.
+# Counts per job (CI_PLAN.md "Job design"): S2-S7 1 warm-up + 3 measured; S8 1 fill + 3 measured; S9 2 measured.
 S2_WARMUPS=1; S2_RUNS="${RUNS:-3}"
 S8_FILLS=1;   S8_RUNS="${RUNS:-3}"
 S9_RUNS="${RUNS:-2}"
@@ -87,6 +87,26 @@ prepare_source() {
   esac
 }
 
+# Files S4-S7 change, relative to the work copy (the same files as the local scenario files): S4 a class few files
+# use (non-ABI change); S5 the class most files use (non-ABI), S6 the same class (ABI); S7 the S4 class's test (non-ABI).
+case "$PROJECT" in
+  spring-petclinic)
+    S4_FILE=src/main/java/org/springframework/samples/petclinic/owner/VisitController.java
+    S5_FILE=src/main/java/org/springframework/samples/petclinic/owner/Pet.java
+    S7_FILE=src/test/java/org/springframework/samples/petclinic/owner/VisitControllerTests.java ;;
+  medium)
+    S4_FILE=app5-003/src/main/java/org/example/bench/app5/m003/App5M003Service3.java
+    S5_FILE=core0-003/src/main/java/org/example/bench/core0/m003/Core0M003Facade.java
+    S7_FILE=app5-003/src/test/java/org/example/bench/app5/m003/App5M003Service3Test.java ;;
+  jhipster-sqlfull)
+    S4_FILE=src/main/java/com/mycompany/myapp/service/criteria/FieldTestServiceClassAndJpaFilteringEntityCriteria.java
+    S5_FILE=src/main/java/com/mycompany/myapp/web/rest/errors/BadRequestAlertException.java
+    S7_FILE=src/test/java/com/mycompany/myapp/service/criteria/FieldTestServiceClassAndJpaFilteringEntityCriteriaTest.java ;;
+esac
+mutation_for() { # <scenario> -> "<abi|nonabi> <file>", empty for scenarios without a source change
+  case "$1" in s4) echo "nonabi $S4_FILE" ;; s5) echo "nonabi $S5_FILE" ;; s6) echo "abi $S5_FILE" ;; s7) echo "nonabi $S7_FILE" ;; esac
+}
+
 # Same steps as the local harness's work copy preparation: copy without build output, apply the equivalence patches,
 # add the tuned Maven .mvn overlay. Maven copies drop mvnw: the pinned Maven install is called directly.
 prepare_workcopy() {
@@ -107,7 +127,7 @@ prepare_workcopy() {
 # ---------- commands ----------
 # Build command of a cell, as run by hyperfine. Flags as in the local scenario files; S9 builds online.
 # "prime" is the S2 command without the offline flag.
-cmd_for() { # <config> <s2|s8|s9|prime>
+cmd_for() { # <config> <s2..s9|prime>
   local cfg="$1" scen="$2" dir="$WORK/$1" offline=1 c
   [[ "$scen" == s9 || "$scen" == prime ]] && offline=0
   case "$cfg" in
@@ -179,7 +199,14 @@ cell() {
   cdir="$OUT/cells/$scen-$cfg"; mkdir -p "$cdir"
   cell_env "$cfg"
   export CELL_SCENARIO="$scen" CELL_LOG="$cdir/build.log" CELL_TIMES="$cdir/times.tsv"
+  CELL_MUTATION="$(mutation_for "$scen")"; export CELL_MUTATION
   : > "$CELL_LOG"; : > "$CELL_TIMES"
+  local mfile=""
+  if [[ -n "$CELL_MUTATION" ]]; then
+    mfile="$CELL_DIR/${CELL_MUTATION#* }"
+    [[ -f "$mfile" ]] || { echo "file to change for $scen missing: $mfile" >&2; exit 1; }
+    cp "$mfile" "$cdir/changed-file.orig"
+  fi
   cmd="$(cmd_for "$cfg" "$scen")"
   printf 'project=%s\nrepeat=%s\nscenario=%s\nconfig=%s\nwarmups=%s\nruns=%s\ncommand=%s\n' \
     "$PROJECT" "$REPEAT" "$scen" "$cfg" "$warmups" "$runs" "$cmd" > "$cdir/cell.properties"
@@ -193,6 +220,9 @@ cell() {
     tail -80 "$CELL_LOG"; echo "build failed: $scen $cfg (log: $CELL_LOG)" >&2; stop_daemons "$cfg"; exit 1
   fi
   stop_daemons "$cfg"
+  # Put the changed file back; the next scenario's warm-up rebuilds from the original source.
+  if [[ -n "$mfile" ]]; then cp "$cdir/changed-file.orig" "$mfile"; fi
+  return 0
 }
 
 # ---------- job ----------
@@ -216,6 +246,12 @@ if has s2; then
   done
   (( guard_rc == 0 )) || { cat "$OUT"/equivalence-*.txt; echo "equivalence guard failed" >&2; exit 1; }
 fi
+
+# S3-S7 continue from the output S2 left. Each cell's warm-up brings the build up to date for that cell's flags.
+for scen in s3 s4 s5 s6 s7; do
+  has "$scen" || continue
+  for cfg in "${ORDER[@]}"; do cell "$scen" "$cfg" "$S2_WARMUPS" "$S2_RUNS"; done
+done
 
 if has s8; then
   for cfg in "${ORDER[@]}"; do

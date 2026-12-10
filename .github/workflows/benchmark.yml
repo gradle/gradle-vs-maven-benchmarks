@@ -13,9 +13,9 @@ on:
         type: number
         default: 5
       scenarios:
-        description: "Comma-separated: s2, s8, s9"
+        description: "Comma-separated: s2, s3, s4, s5, s6, s7, s8, s9"
         type: string
-        default: "s2,s8,s9"
+        default: "s2,s3,s4,s5,s6,s7,s8,s9"
 
 permissions:
   contents: read
@@ -39,7 +39,7 @@ jobs:
           scenarios = [s.strip() for s in os.environ["SCENARIOS"].split(",") if s.strip()]
           repeats = int(os.environ["REPEATS"])
           bad = [p for p in projects if p not in ("spring-petclinic", "medium", "jhipster-sqlfull")]
-          bad += [s for s in scenarios if s not in ("s2", "s8", "s9")]
+          bad += [s for s in scenarios if s not in ("s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9")]
           if bad or not projects or not scenarios or not 1 <= repeats <= 20:
               sys.exit(f"invalid inputs: {bad or 'empty list or repeats outside 1-20'}")
           matrix = {"project": projects, "repeat": list(range(1, repeats + 1))}

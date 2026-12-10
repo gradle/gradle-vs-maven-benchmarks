@@ -19,8 +19,9 @@ import os
 import statistics
 import sys
 
-SCENARIOS = {"s2": "S2 clean build with tests", "s8": "S8 fresh checkout, local build cache",
-             "s9": "S9 cold first build"}
+SCENARIOS = {"s2": "S2 clean build with tests", "s3": "S3 no-op build", "s4": "S4 change in a leaf class",
+             "s5": "S5 change in a core class", "s6": "S6 API change in a core class", "s7": "S7 change in a test",
+             "s8": "S8 fresh checkout, local build cache", "s9": "S9 cold first build"}
 CONFIGS = ["gradle-default", "gradle-tuned", "maven4-default", "maven4-tuned"]
 CONFIG_NAMES = {"gradle-default": "Gradle default", "gradle-tuned": "Gradle tuned",
                 "maven4-default": "Maven 4 default", "maven4-tuned": "Maven 4 tuned"}

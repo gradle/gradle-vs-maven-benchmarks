@@ -1,8 +1,8 @@
 # Gradle vs Maven on GitHub Actions
 
 This repository measures how long Gradle and Maven take to build the same projects on GitHub-hosted runners. It is the
-CI part of a larger Gradle vs Maven benchmark; the developer-loop scenarios (no-op builds, incremental changes) are
-measured on a local machine and aren't covered here.
+CI part of a larger Gradle vs Maven benchmark. It covers clean builds, no-op and incremental builds, the local build
+cache and a cold first build.
 
 Everything runs from one manually triggered workflow. Nothing runs on push.
 
@@ -29,22 +29,29 @@ set the same test JVM heap on both sides, and leave compile, test and JAR.
 | Maven 4 tuned | `mvn -B -ntp -T 1C verify` with maven-build-cache-extension 1.3.0 (`configs/*/maven-tuned/.mvn/`) |
 
 Gradle 9.9.3 (each project's wrapper), Maven 4.0.0-rc-3, Temurin JDK 21. The build JVM gets `-Xmx2g` on both sides.
-S2 runs the tuned configs with the build cache off, so S8 is the only scenario that reads from it.
+S2 runs the tuned configs with the build cache off. S3–S8 run them with the build cache on.
 
 **Scenarios**
 
 | # | Before each timed build (untimed) | Timed |
 |---|---|---|
 | S2 | Stop daemons; delete build output and the project's `.gradle/`. Dependencies are already downloaded; builds run offline. | `build` / `verify` |
+| S3 | Stop daemons. Nothing is deleted: the build runs on top of the previous build's output. | `build` / `verify` |
+| S4 | As S3, then a non-ABI change (a new private method) to a class few other files use. | `build` / `verify` |
+| S5 | As S3, then a non-ABI change to the class the most other files use. | `build` / `verify` |
+| S6 | As S3, then an ABI change (a new public method) to that same class. | `build` / `verify` |
+| S7 | As S3, then a non-ABI change to the S4 class's test. | `build` / `verify` |
 | S8 | One fill build populates the local build cache. Before each timed build: stop daemons; delete build output and `.gradle/`. The build cache stays. Tuned configs only. | `build` / `verify` |
 | S9 | Stop daemons; empty the Gradle user home (except the Gradle distribution), the local Maven repository and the Maven build cache. | `build` / `verify`, downloading dependencies |
 
-Every timed build runs in a fresh process. A fresh checkout has no configuration cache entry, so the Gradle tuned
-builds always store one and never reuse it.
+Every timed build runs in a fresh process, daemons stopped, S3–S7 included: CI runs plain `mvn` without mvnd, so
+keeping Gradle's daemon warm would give only one side a daemon. In S2, S8 and S9 the project's `.gradle/` is deleted,
+so the Gradle tuned builds store a configuration cache entry and never reuse it; in S3–S7 they reuse it. The S4–S7
+changes are made by `ci/mutate.py`, a different change before every build, and undone after each scenario.
 
 **Jobs.** One job per project and repeat, on its own `ubuntu-24.04` runner. Each job runs all four configs one after
 another on the same VM, so they share hardware; the starting config rotates with the repeat number. Per job and
-config: S2 has 1 warm-up and 3 measured builds, S8 has 1 fill and 3 measured builds, S9 has 2 measured builds. Each
+config: S2–S7 each have 1 warm-up and 3 measured builds, S8 has 1 fill and 3 measured builds, S9 has 2 measured builds. Each
 config has its own work copy, Gradle user home, local Maven repository and build cache. The job fails if any build
 fails, or if the Gradle and Maven builds of a pair (default/default, tuned/tuned) run a different number of tests per
 test class after S2.
@@ -60,7 +67,7 @@ Actions → **benchmark** → **Run workflow**. Inputs:
 |---|---|---|
 | `projects` | `spring-petclinic,medium,jhipster-sqlfull` | comma-separated |
 | `repeats` | `5` | jobs per project |
-| `scenarios` | `s2,s8,s9` | comma-separated |
+| `scenarios` | `s2,s3,s4,s5,s6,s7,s8,s9` | comma-separated |
 
 Each job uploads a `results-<project>-<repeat>` artifact with hyperfine JSON, build logs and the runner record. A final
 job combines them into `results.csv` (one row per measured build) and `summary.md`, uploads both as the `summary`
@@ -85,8 +92,9 @@ repository), results to `results/`.
 ```
 .github/workflows/benchmark.yml   the workflow
 ci/setup-tools.sh                 Maven and hyperfine, checksums verified; checks the JDK
-ci/run-project.sh                 one job: work copies, priming, S2, equivalence guard, S8, S9
+ci/run-project.sh                 one job: work copies, priming, S2, equivalence guard, S3-S7, S8, S9
 ci/prepare-build.sh               the untimed step before each build
+ci/mutate.py                      the source change before each S4-S7 build
 ci/env-record.sh                  runner and tool record
 ci/equivalence-guard.sh           test counts per class, Gradle vs Maven
 ci/summarize.py                   results.csv and summary.md

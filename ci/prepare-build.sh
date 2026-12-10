@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # hyperfine --prepare / --conclude step of one cell (untimed). Called by run-project.sh, which sets:
-#   CELL_TOOL gradle|maven, CELL_SCENARIO s2|s8|s9, CELL_DIR (work copy), CELL_LOG, CELL_TIMES,
-#   GRADLE_USER_HOME (Gradle), CELL_M2_REPO and CELL_MVN_CACHE (Maven).
+#   CELL_TOOL gradle|maven, CELL_SCENARIO s2..s9, CELL_DIR (work copy), CELL_LOG, CELL_TIMES,
+#   GRADLE_USER_HOME (Gradle), CELL_M2_REPO and CELL_MVN_CACHE (Maven), CELL_MUTATION ("<abi|nonabi> <file>" or empty).
 # prepare:  stop daemons, then reset what the scenario resets (CI_PLAN.md "Scenarios on CI"):
 #   s2, s8  delete build output (build/ or target/) and, for Gradle, the project's .gradle/ and .kotlin/
 #           (no configuration cache entry survives, as on a fresh checkout). Dependency caches and the build cache stay.
 #   s9      as s2, plus: empty the Gradle user home except the wrapper distribution, the local Maven repository and the
 #           Maven build cache.
+#   s3-s7   delete nothing: the build continues from the previous build's output (no-op and incremental builds).
+#           S4-S7 then change the file in CELL_MUTATION (ci/mutate.py), differently each build.
 #   Then log the start time.
 # conclude: log the end time.
 set -euo pipefail
@@ -18,7 +20,12 @@ if [[ "$1" == conclude ]]; then
 fi
 
 cd "$CELL_DIR"
-if [[ "$CELL_TOOL" == gradle ]]; then
+case "$CELL_SCENARIO" in s3|s4|s5|s6|s7) incremental=1 ;; *) incremental=0 ;; esac
+if (( incremental )); then
+  if [[ "$CELL_TOOL" == gradle ]]; then ./gradlew --stop -q >/dev/null 2>&1 || true; fi
+  # shellcheck disable=SC2086  # CELL_MUTATION is "<kind> <file>"
+  if [[ -n "${CELL_MUTATION:-}" ]]; then python3 -I "$(dirname "$0")/mutate.py" $CELL_MUTATION; fi
+elif [[ "$CELL_TOOL" == gradle ]]; then
   ./gradlew --stop -q >/dev/null 2>&1 || true
   find . -type d \( -name build -o -name .gradle -o -name .kotlin \) -prune -exec rm -rf {} +
   if [[ "$CELL_SCENARIO" == s9 ]]; then
