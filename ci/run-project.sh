@@ -25,10 +25,11 @@ SCENARIOS="${SCENARIOS:-s2,s3,s4,s5,s6,s7,s8,s9}"
 for s in ${SCENARIOS//,/ }; do case "$s" in s2|s3|s4|s5|s6|s7|s8|s9) ;; *) echo "unknown scenario $s" >&2; exit 2 ;; esac; done
 has() { [[ ",$SCENARIOS," == *",$1,"* ]]; }
 
-# Counts per job (CI_PLAN.md "Job design"): S2-S7 1 warm-up + 3 measured; warm S3-S7 2 warm-ups + 3 measured;
+# Counts per job (CI_PLAN.md "Job design"): S2-S7 1 warm-up + 3 measured; warm S3-S7 2 warm-ups + 3 measured, 6 for
+# the first warm cell of a config (a fresh daemon needs more builds to warm up its JIT);
 # S8 1 fill + 3 measured; S9 2 measured.
 S2_WARMUPS=1; S2_RUNS="${RUNS:-3}"
-WARM_WARMUPS=2
+WARM_WARMUPS=2; WARM_FIRST_WARMUPS=6
 S8_FILLS=1;   S8_RUNS="${RUNS:-3}"
 S9_RUNS="${RUNS:-2}"
 
@@ -263,9 +264,11 @@ done
 # Warm S3-S7: per tuned config, all warm cells in a row with its daemon up, then stop it (one daemon alive at a time).
 for cfg in "${ORDER[@]}"; do
   [[ "$cfg" == *-tuned ]] || continue
+  warmups="$WARM_FIRST_WARMUPS"
   for scen in s3 s4 s5 s6 s7; do
     has "$scen" || continue
-    cell "$scen-warm" "$cfg" "$WARM_WARMUPS" "$S2_RUNS"
+    cell "$scen-warm" "$cfg" "$warmups" "$S2_RUNS"
+    warmups="$WARM_WARMUPS"
   done
   stop_daemons "$cfg"
 done

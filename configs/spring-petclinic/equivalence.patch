@@ -104,10 +104,12 @@
              <configuration>
                <configLocation>src/checkstyle/nohttp-checkstyle.xml</configLocation>
                <sourceDirectories>${basedir}</sourceDirectories>
-@@ -217,6 +222,20 @@
+@@ -215,6 +220,20 @@
+             </configuration>
+           </execution>
          </executions>
-       </plugin>
-       <plugin>
++      </plugin>
++      <plugin>
 +        <!-- Benchmark equivalence: same test JVM heap as Gradle (PLAN.md decision 14; @{argLine} keeps the JaCoCo
 +             agent) and no Docker-based tests on either side (see PHASE2_REPORT.md). -->
 +        <groupId>org.apache.maven.plugins</groupId>
@@ -120,8 +122,35 @@
 +            <exclude>**/*$*</exclude>
 +          </excludes>
 +        </configuration>
-+      </plugin>
-+      <plugin>
-         <groupId>org.graalvm.buildtools</groupId>
-         <artifactId>native-maven-plugin</artifactId>
        </plugin>
+       <plugin>
+         <groupId>org.graalvm.buildtools</groupId>
+@@ -275,6 +294,13 @@
+       <plugin>
+         <groupId>io.github.git-commit-id</groupId>
+         <artifactId>git-commit-id-maven-plugin</artifactId>
++        <!-- Benchmark equivalence: the Gradle build has no git properties task. -->
++        <executions>
++          <execution>
++            <id>default</id>
++            <phase>none</phase>
++          </execution>
++        </executions>
+         <configuration>
+           <failOnNoGitDirectory>false</failOnNoGitDirectory>
+           <failOnUnableToExtractRepoInfo>false</failOnUnableToExtractRepoInfo>
+@@ -286,6 +312,14 @@
+         <?m2e ignore?>
+         <groupId>org.cyclonedx</groupId>
+         <artifactId>cyclonedx-maven-plugin</artifactId>
++        <!-- Benchmark equivalence: the Gradle side removes the CycloneDX plugin; unbound so the online S9 build
++             doesn't generate an SBOM on the Maven side only. -->
++        <executions>
++          <execution>
++            <id>default</id>
++            <phase>none</phase>
++          </execution>
++        </executions>
+       </plugin>
+     </plugins>
+   </build>

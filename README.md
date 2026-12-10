@@ -16,8 +16,10 @@ Everything runs from one manually triggered workflow. Nothing runs on push.
 | `medium` | A generated 60-module Java 21 project with identical sources for both builds. `generator/Generator.java` writes it in the job; the job checks the tree against a known digest. |
 | `jhipster-sqlfull` | A JHipster 9.5.0 app with 41 entities, generated once with `--build-tool gradle` and once with `--build-tool maven` (`projects/jhipster-sqlfull/`), with patches in `configs/jhipster-sqlfull/`. |
 
-The patches remove quality and release checks (formatters, checkstyle, enforcer, JaCoCo, and similar) on both sides,
-set the same test JVM heap on both sides, and leave compile, test and JAR.
+The patches remove quality and release checks (formatters, checkstyle, enforcer and similar) on both sides, and steps
+that only one side has (PetClinic's Maven-only git properties and CycloneDX SBOM). They set the same test JVM heap on
+both sides and leave compile, test and JAR. JaCoCo is removed on both sides for JHipster and kept on both sides for
+PetClinic.
 
 **Configurations**
 
@@ -33,7 +35,7 @@ S2 runs the tuned configs with the build cache off. S3–S8 run them with the bu
 
 S8 compares equal end states. Gradle restores every task output from the cache, compiled classes and test results
 included. maven-build-cache-extension restores only the JAR by default, so the Maven tuned S8 uses
-`ci/maven-build-cache-config-attached.xml`, which also caches `classes`, `test-classes` and `surefire-reports`.
+`ci/maven-build-cache-config-attached.xml`, which also caches `classes`, `test-classes`, `surefire-reports`, `failsafe-reports` and `site` (the JaCoCo report).
 S8-jars repeats S8 for Maven tuned with the default config, to show its JARs-only time next to the headline.
 
 **Scenarios**
@@ -46,7 +48,7 @@ S8-jars repeats S8 for Maven tuned with the default config, to show its JARs-onl
 | S5 | As S3, then a non-ABI change to the class the most other files use. | `build` / `verify` |
 | S6 | As S3, then an ABI change (a new public method) to that same class. | `build` / `verify` |
 | S7 | As S3, then a non-ABI change to the S4 class's test. | `build` / `verify` |
-| S8 | One fill build populates the local build cache. Before each timed build: stop daemons; delete build output and `.gradle/`. The build cache stays. Tuned configs only. | `build` / `verify` |
+| S8 | One fill build populates the local build cache. Before each timed build: stop daemons; delete build output and `.gradle/`. The build cache, the Gradle user home and the local Maven repository stay, as a CI cache would restore them. Tuned configs only. | `build` / `verify` |
 | S8-jars | As S8, Maven tuned only, with the extension's default cache config. | `verify` |
 | S3–S7 warm | As S3–S7, tuned configs only, but the daemon stays up: Gradle's daemon, and mvnd 2.0.0-rc-3 (which embeds Maven 4.0.0-rc-3) for Maven. | `build` / `verify` |
 | S9 | Stop daemons; empty the Gradle user home (except the Gradle distribution), the local Maven repository and the Maven build cache. | `build` / `verify`, downloading dependencies |
@@ -59,7 +61,7 @@ changes are made by `ci/mutate.py`, a different change before every build, and u
 
 **Jobs.** One job per project and repeat, on its own `ubuntu-24.04` runner. Each job runs all four configs one after
 another on the same VM, so they share hardware; the starting config rotates with the repeat number. Per job and
-config: S2–S7 each have 1 warm-up and 3 measured builds, warm S3–S7 2 warm-ups and 3 measured builds, S8 has 1 fill and 3 measured builds, S9 has 2 measured builds. Each
+config: S2–S7 each have 1 warm-up and 3 measured builds, warm S3–S7 2 warm-ups (6 for the first warm cell, on a fresh daemon) and 3 measured builds, S8 has 1 fill and 3 measured builds, S9 has 2 measured builds. Each
 config has its own work copy, Gradle user home, local Maven repository and build cache. The job fails if any build
 fails, or if the Gradle and Maven builds of a pair (default/default, tuned/tuned) run a different number of tests per
 test class after S2.

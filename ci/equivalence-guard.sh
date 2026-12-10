@@ -4,7 +4,7 @@
 # Reads the JUnit XML reports of the last build in each work copy (Gradle: **/build/test-results/*/TEST-*.xml;
 # Maven: **/target/surefire-reports/TEST-*.xml and **/target/failsafe-reports/TEST-*.xml) and compares the number of
 # test executions per test class, keyed by simple class name: surefire reports ArchUnit tests without their package.
-# Exits 1 if they differ, if any test failed or errored, or if no tests ran. Same per-class key as the local checks.
+# Exits 1 if they differ, if the skipped totals differ, if any test failed or errored, or if no tests ran. Same per-class key as the local checks.
 set -euo pipefail
 python3 -I - "$1" "$2" <<'EOF'
 import glob, os, sys
@@ -40,8 +40,9 @@ for c in diff[:50]:
 if len(diff) > 50:
     print(f"  ... {len(diff) - 50} more")
 failed = gt["failures"] + gt["errors"] + mt["failures"] + mt["errors"]
-ok = not diff and failed == 0 and gt["tests"] > 0
-print(f"executions per test class identical: {not diff}; failures+errors: {failed}")
+same_skipped = gt["skipped"] == mt["skipped"]
+ok = not diff and same_skipped and failed == 0 and gt["tests"] > 0
+print(f"executions per test class identical: {not diff}; skipped identical: {same_skipped}; failures+errors: {failed}")
 print("RESULT:", "PASS" if ok else "FAIL")
 sys.exit(0 if ok else 1)
 EOF
