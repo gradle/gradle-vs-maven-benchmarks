@@ -9,6 +9,7 @@
 #           Maven build cache.
 #   s3-s7   delete nothing: the build continues from the previous build's output (no-op and incremental builds).
 #           S4-S7 then change the file in CELL_MUTATION (ci/mutate.py), differently each build.
+#   s3-warm .. s7-warm  as s3-s7, but the daemon stays up.
 #   Then log the start time.
 # conclude: log the end time.
 set -euo pipefail
@@ -20,9 +21,9 @@ if [[ "$1" == conclude ]]; then
 fi
 
 cd "$CELL_DIR"
-case "$CELL_SCENARIO" in s3|s4|s5|s6|s7) incremental=1 ;; *) incremental=0 ;; esac
+case "$CELL_SCENARIO" in s3|s4|s5|s6|s7|s3-warm|s4-warm|s5-warm|s6-warm|s7-warm) incremental=1 ;; *) incremental=0 ;; esac
 if (( incremental )); then
-  if [[ "$CELL_TOOL" == gradle ]]; then ./gradlew --stop -q >/dev/null 2>&1 || true; fi
+  if [[ "$CELL_TOOL" == gradle && "$CELL_SCENARIO" != *-warm ]]; then ./gradlew --stop -q >/dev/null 2>&1 || true; fi
   # shellcheck disable=SC2086  # CELL_MUTATION is "<kind> <file>"
   if [[ -n "${CELL_MUTATION:-}" ]]; then python3 -I "$(dirname "$0")/mutate.py" $CELL_MUTATION; fi
 elif [[ "$CELL_TOOL" == gradle ]]; then

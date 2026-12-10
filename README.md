@@ -31,6 +31,11 @@ set the same test JVM heap on both sides, and leave compile, test and JAR.
 Gradle 9.9.3 (each project's wrapper), Maven 4.0.0-rc-3, Temurin JDK 21. The build JVM gets `-Xmx2g` on both sides.
 S2 runs the tuned configs with the build cache off. S3–S8 run them with the build cache on.
 
+S8 compares equal end states. Gradle restores every task output from the cache, compiled classes and test results
+included. maven-build-cache-extension restores only the JAR by default, so the Maven tuned S8 uses
+`ci/maven-build-cache-config-attached.xml`, which also caches `classes`, `test-classes` and `surefire-reports`.
+S8-jars repeats S8 for Maven tuned with the default config, to show its JARs-only time next to the headline.
+
 **Scenarios**
 
 | # | Before each timed build (untimed) | Timed |
@@ -42,16 +47,19 @@ S2 runs the tuned configs with the build cache off. S3–S8 run them with the bu
 | S6 | As S3, then an ABI change (a new public method) to that same class. | `build` / `verify` |
 | S7 | As S3, then a non-ABI change to the S4 class's test. | `build` / `verify` |
 | S8 | One fill build populates the local build cache. Before each timed build: stop daemons; delete build output and `.gradle/`. The build cache stays. Tuned configs only. | `build` / `verify` |
+| S8-jars | As S8, Maven tuned only, with the extension's default cache config. | `verify` |
+| S3–S7 warm | As S3–S7, tuned configs only, but the daemon stays up: Gradle's daemon, and mvnd 2.0.0-rc-3 (which embeds Maven 4.0.0-rc-3) for Maven. | `build` / `verify` |
 | S9 | Stop daemons; empty the Gradle user home (except the Gradle distribution), the local Maven repository and the Maven build cache. | `build` / `verify`, downloading dependencies |
 
-Every timed build runs in a fresh process, daemons stopped, S3–S7 included: CI runs plain `mvn` without mvnd, so
-keeping Gradle's daemon warm would give only one side a daemon. In S2, S8 and S9 the project's `.gradle/` is deleted,
+S2–S9 run every timed build in a fresh process with daemons stopped, as on a CI agent. S3–S7 also run warm for the
+tuned configs, as on a developer machine: per config, the warm cells run one after another with the daemon up, then
+the daemon stops, so only one daemon is alive at a time. In S2, S8 and S9 the project's `.gradle/` is deleted,
 so the Gradle tuned builds store a configuration cache entry and never reuse it; in S3–S7 they reuse it. The S4–S7
 changes are made by `ci/mutate.py`, a different change before every build, and undone after each scenario.
 
 **Jobs.** One job per project and repeat, on its own `ubuntu-24.04` runner. Each job runs all four configs one after
 another on the same VM, so they share hardware; the starting config rotates with the repeat number. Per job and
-config: S2–S7 each have 1 warm-up and 3 measured builds, S8 has 1 fill and 3 measured builds, S9 has 2 measured builds. Each
+config: S2–S7 each have 1 warm-up and 3 measured builds, warm S3–S7 2 warm-ups and 3 measured builds, S8 has 1 fill and 3 measured builds, S9 has 2 measured builds. Each
 config has its own work copy, Gradle user home, local Maven repository and build cache. The job fails if any build
 fails, or if the Gradle and Maven builds of a pair (default/default, tuned/tuned) run a different number of tests per
 test class after S2.
@@ -91,10 +99,11 @@ repository), results to `results/`.
 
 ```
 .github/workflows/benchmark.yml   the workflow
-ci/setup-tools.sh                 Maven and hyperfine, checksums verified; checks the JDK
-ci/run-project.sh                 one job: work copies, priming, S2, equivalence guard, S3-S7, S8, S9
+ci/setup-tools.sh                 Maven, mvnd and hyperfine, checksums verified; checks the JDK
+ci/run-project.sh                 one job: work copies, priming, S2, equivalence guard, S3-S7, warm S3-S7, S8, S9
 ci/prepare-build.sh               the untimed step before each build
 ci/mutate.py                      the source change before each S4-S7 build
+ci/maven-build-cache-config-attached.xml   Maven tuned cache config for S8 (outputs attached)
 ci/env-record.sh                  runner and tool record
 ci/equivalence-guard.sh           test counts per class, Gradle vs Maven
 ci/summarize.py                   results.csv and summary.md

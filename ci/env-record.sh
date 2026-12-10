@@ -58,6 +58,9 @@ kv github_sha "${GITHUB_SHA:-}"
 kv java_version "$("$JAVA_HOME/bin/java" -XshowSettings:properties -version 2>&1 | awk -F' = ' '/java.runtime.version = /{print $2}')"
 kv java_vendor "$("$JAVA_HOME/bin/java" -XshowSettings:properties -version 2>&1 | awk -F' = ' '/java.vendor = /{print $2}')"
 kv maven_version "$("$MAVEN_HOME/bin/mvn" -v 2>/dev/null | head -1)"
+if [[ -n "${MVND:-}" ]]; then   # --version starts a daemon; stop it so none runs before the builds
+  kv mvnd_version "$("$MVND" --version 2>/dev/null | grep -m1 -i mvnd)"; "$MVND" --stop >/dev/null 2>&1 || true
+fi
 kv hyperfine_version "$("$HYPERFINE" --version)"
 kv gradle_version "${BENCH_GRADLE_VERSION:-}"
 section "java -version" "$JAVA_HOME/bin/java" -version

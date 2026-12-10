@@ -2,6 +2,8 @@
 # Runs the CI benchmark for one project on this machine: four configurations, scenarios S2-S9 (CI_PLAN.md).
 # Usage: ci/run-project.sh <project> <repeat>
 #   project: spring-petclinic | medium | jhipster-sqlfull
+# S3-S7 also run warm for the tuned configs (cells s3-warm .. s7-warm): the Gradle daemon and the mvnd daemon stay up
+# across those cells, as on a developer machine.
 #   repeat:  1-based job index; it rotates the configuration order (repeat 1: 1-4, repeat 2: 2-4,1, ...)
 # Environment (all optional):
 #   SCENARIOS      comma-separated subset of s2,s3,s4,s5,s6,s7,s8,s9 (default: all)
@@ -23,8 +25,10 @@ SCENARIOS="${SCENARIOS:-s2,s3,s4,s5,s6,s7,s8,s9}"
 for s in ${SCENARIOS//,/ }; do case "$s" in s2|s3|s4|s5|s6|s7|s8|s9) ;; *) echo "unknown scenario $s" >&2; exit 2 ;; esac; done
 has() { [[ ",$SCENARIOS," == *",$1,"* ]]; }
 
-# Counts per job (CI_PLAN.md "Job design"): S2-S7 1 warm-up + 3 measured; S8 1 fill + 3 measured; S9 2 measured.
+# Counts per job (CI_PLAN.md "Job design"): S2-S7 1 warm-up + 3 measured; warm S3-S7 2 warm-ups + 3 measured;
+# S8 1 fill + 3 measured; S9 2 measured.
 S2_WARMUPS=1; S2_RUNS="${RUNS:-3}"
+WARM_WARMUPS=2
 S8_FILLS=1;   S8_RUNS="${RUNS:-3}"
 S9_RUNS="${RUNS:-2}"
 
@@ -36,8 +40,9 @@ OUT="${BENCH_RESULTS:-$REPO/results}/$PROJECT/repeat-$REPEAT"
 export MAVEN_HOME="$BENCH_TOOLS/apache-maven-4.0.0-rc-3"
 MVN="$MAVEN_HOME/bin/mvn"
 export HYPERFINE="$BENCH_TOOLS/bin/hyperfine"
+export MVND="$BENCH_TOOLS/mvnd/bin/mvnd"
 HEAP="-Xmx2g"   # build JVM heap on every side: org.gradle.jvmargs and MAVEN_OPTS
-[[ -x "$MVN" && -x "$HYPERFINE" ]] || { echo "tools missing in $BENCH_TOOLS; run ci/setup-tools.sh" >&2; exit 1; }
+[[ -x "$MVN" && -x "$MVND" && -x "$HYPERFINE" ]] || { echo "tools missing in $BENCH_TOOLS; run ci/setup-tools.sh" >&2; exit 1; }
 [[ -n "${JAVA_HOME:-}" && -x "$JAVA_HOME/bin/java" ]] || { echo "JAVA_HOME must point to a JDK 21" >&2; exit 1; }
 export JAVA_HOME PATH="$JAVA_HOME/bin:$PATH"
 # Maven user settings would leak mirrors or repositories into the Maven builds (Gradle gets an isolated user home).
@@ -104,7 +109,7 @@ case "$PROJECT" in
     S7_FILE=src/test/java/com/mycompany/myapp/service/criteria/FieldTestServiceClassAndJpaFilteringEntityCriteriaTest.java ;;
 esac
 mutation_for() { # <scenario> -> "<abi|nonabi> <file>", empty for scenarios without a source change
-  case "$1" in s4) echo "nonabi $S4_FILE" ;; s5) echo "nonabi $S5_FILE" ;; s6) echo "abi $S5_FILE" ;; s7) echo "nonabi $S7_FILE" ;; esac
+  case "${1%-warm}" in s4) echo "nonabi $S4_FILE" ;; s5) echo "nonabi $S5_FILE" ;; s6) echo "abi $S5_FILE" ;; s7) echo "nonabi $S7_FILE" ;; esac
 }
 
 # Same steps as the local harness's work copy preparation: copy without build output, apply the equivalence patches,
@@ -126,7 +131,8 @@ prepare_workcopy() {
 
 # ---------- commands ----------
 # Build command of a cell, as run by hyperfine. Flags as in the local scenario files; S9 builds online.
-# "prime" is the S2 command without the offline flag.
+# "prime" is the S2 command without the offline flag. Warm cells (s3-warm .. s7-warm, tuned only): Gradle runs the same
+# command (its daemon stays up); Maven runs mvnd with the tuned flags.
 cmd_for() { # <config> <s2..s9|prime>
   local cfg="$1" scen="$2" dir="$WORK/$1" offline=1 c
   [[ "$scen" == s9 || "$scen" == prime ]] && offline=0
@@ -141,7 +147,7 @@ cmd_for() { # <config> <s2..s9|prime>
       fi
       c+=" build" ;;
     maven4-*)
-      c="$MVN -B"
+      if [[ "$scen" == *-warm ]]; then c="$MVND -B -Dmvnd.maxHeapSize=${HEAP#-Xmx}"; else c="$MVN -B"; fi
       (( offline )) && c+=" -o"
       c+=" -ntp"
       [[ "$cfg" == maven4-tuned ]] && c+=" -T 1C"
@@ -169,6 +175,7 @@ cell_env() { # <config>
 
 stop_daemons() { # <config>
   if [[ "$1" == gradle-* ]]; then (cd "$WORK/$1/project" && GRADLE_USER_HOME="$WORK/$1/gradle-user-home" ./gradlew --stop -q) >/dev/null 2>&1 || true; fi
+  if [[ "$1" == maven4-tuned ]]; then "$MVND" --stop >/dev/null 2>&1 || true; fi
 }
 
 # Untimed: dependencies for the offline S2/S8 builds, and the Gradle distribution for every scenario.
@@ -219,7 +226,7 @@ cell() {
           "$cmd >> $(printf %q "$CELL_LOG") 2>&1"); then
     tail -80 "$CELL_LOG"; echo "build failed: $scen $cfg (log: $CELL_LOG)" >&2; stop_daemons "$cfg"; exit 1
   fi
-  stop_daemons "$cfg"
+  [[ "$scen" == *-warm ]] || stop_daemons "$cfg"   # warm cells keep the daemon for the next warm cell
   # Put the changed file back; the next scenario's warm-up rebuilds from the original source.
   if [[ -n "$mfile" ]]; then cp "$cdir/changed-file.orig" "$mfile"; fi
   return 0
@@ -253,12 +260,34 @@ for scen in s3 s4 s5 s6 s7; do
   for cfg in "${ORDER[@]}"; do cell "$scen" "$cfg" "$S2_WARMUPS" "$S2_RUNS"; done
 done
 
+# Warm S3-S7: per tuned config, all warm cells in a row with its daemon up, then stop it (one daemon alive at a time).
+for cfg in "${ORDER[@]}"; do
+  [[ "$cfg" == *-tuned ]] || continue
+  for scen in s3 s4 s5 s6 s7; do
+    has "$scen" || continue
+    cell "$scen-warm" "$cfg" "$WARM_WARMUPS" "$S2_RUNS"
+  done
+  stop_daemons "$cfg"
+done
+
 if has s8; then
   for cfg in "${ORDER[@]}"; do
     [[ "$cfg" == *-tuned ]] || continue
     # Start from an empty build cache; the fill build (untimed) populates it.
     rm -rf "$WORK/$cfg/gradle-user-home/caches/build-cache-1" "$WORK/$cfg/maven-build-cache"
-    cell s8 "$cfg" "$S8_FILLS" "$S8_RUNS"
+    if [[ "$cfg" == maven4-tuned ]]; then
+      # S8 (headline): Maven also caches classes, test classes and test reports, so both tools end in the same state.
+      # S8-jars: the default cache config, which restores only the JARs (README "Scenarios").
+      mcfg="$WORK/$cfg/project/.mvn/maven-build-cache-config.xml"
+      cp "$mcfg" "$WORK/$cfg/cache-config-default.xml"
+      cp "$CI/maven-build-cache-config-attached.xml" "$mcfg"
+      cell s8 "$cfg" "$S8_FILLS" "$S8_RUNS"
+      cp "$WORK/$cfg/cache-config-default.xml" "$mcfg"
+      rm -rf "$WORK/$cfg/maven-build-cache"
+      cell s8-jars "$cfg" "$S8_FILLS" "$S8_RUNS"
+    else
+      cell s8 "$cfg" "$S8_FILLS" "$S8_RUNS"
+    fi
   done
 fi
 

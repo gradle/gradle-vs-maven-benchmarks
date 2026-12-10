@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Maven tuned config for the S8 headline cell (README "Scenarios"): the default config plus attached outputs, so a
+     cache hit restores classes, test classes and test reports as well as the JAR, the same end state as Gradle's.
+     No XML namespace, as in configs/*/maven-tuned/ (PetClinic runs a nohttp check). -->
+<cache>
+  <configuration>
+    <enabled>true</enabled>
+    <hashAlgorithm>XX</hashAlgorithm>
+    <attachedOutputs>
+      <dirNames>
+        <dirName>classes</dirName>
+        <dirName>test-classes</dirName>
+        <dirName>surefire-reports</dirName>
+      </dirNames>
+    </attachedOutputs>
+  </configuration>
+</cache>

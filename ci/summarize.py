@@ -21,7 +21,11 @@ import sys
 
 SCENARIOS = {"s2": "S2 clean build with tests", "s3": "S3 no-op build", "s4": "S4 change in a leaf class",
              "s5": "S5 change in a core class", "s6": "S6 API change in a core class", "s7": "S7 change in a test",
-             "s8": "S8 fresh checkout, local build cache", "s9": "S9 cold first build"}
+             "s3-warm": "S3 no-op build, warm daemon", "s4-warm": "S4 change in a leaf class, warm daemon",
+             "s5-warm": "S5 change in a core class, warm daemon", "s6-warm": "S6 API change in a core class, warm daemon",
+             "s7-warm": "S7 change in a test, warm daemon",
+             "s8": "S8 fresh checkout, local build cache",
+             "s8-jars": "S8, Maven default cache config (restores JARs only)", "s9": "S9 cold first build"}
 CONFIGS = ["gradle-default", "gradle-tuned", "maven4-default", "maven4-tuned"]
 CONFIG_NAMES = {"gradle-default": "Gradle default", "gradle-tuned": "Gradle tuned",
                 "maven4-default": "Maven 4 default", "maven4-tuned": "Maven 4 tuned"}
@@ -126,14 +130,17 @@ def main():
            "|---|---|---|---:|---:|---:|---:|"]
     for p in projects:
         for s in order({k[1] for k in g if k[0] == p}, list(SCENARIOS)):
-            for pair in ["default", "tuned"]:
-                gk, mk = (p, s, f"gradle-{pair}"), (p, s, f"maven4-{pair}")
+            pairs = [("default vs default", (p, s, "gradle-default"), (p, s, "maven4-default")),
+                     ("tuned vs tuned", (p, s, "gradle-tuned"), (p, s, "maven4-tuned"))]
+            if s == "s8-jars":  # Gradle's S8 against Maven's JARs-only S8
+                pairs = [("tuned vs tuned", (p, "s8", "gradle-tuned"), (p, s, "maven4-tuned"))]
+            for pair, gk, mk in pairs:
                 if gk not in g or mk not in g:
                     continue
                 ga = statistics.median([v for vs in g[gk].values() for v in vs])
                 ma = statistics.median([v for vs in g[mk].values() for v in vs])
                 per = [statistics.median(g[gk][j]) / statistics.median(g[mk][j]) for j in sorted(set(g[gk]) & set(g[mk]))]
-                md.append(f"| {p} | {SCENARIOS.get(s, s)} | {pair} vs {pair} | {ga / ma:.2f} | "
+                md.append(f"| {p} | {SCENARIOS.get(s, s)} | {pair} | {ga / ma:.2f} | "
                           f"{statistics.median(per):.2f} | {min(per):.2f}–{max(per):.2f} | {len(per)} |")
     md.append("")
 
