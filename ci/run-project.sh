@@ -193,12 +193,14 @@ prime() { # <config>
   fi
   if has s2 || has s8; then
     log "prime $cfg: $(cmd_for "$cfg" prime)"
-    # Up to 3 attempts: the prime is untimed, and a network hiccup shouldn't end the job.
+    # Up to 4 attempts, 1, 2 and 4 minutes apart: the prime is untimed, and a short repository outage (the Gradle plugin
+    # portal failed for ~10 s in run 48720995956) shouldn't end the job.
     local attempt
-    for attempt in 1 2 3; do
+    for attempt in 1 2 3 4; do
       (cd "$CELL_DIR" && eval "$(cmd_for "$cfg" prime)") >> "$logf" 2>&1 && break
-      (( attempt < 3 )) || { tail -50 "$logf"; echo "prime build failed: $cfg" >&2; exit 1; }
-      log "prime $cfg: attempt $attempt failed, retrying"; stop_daemons "$cfg"
+      (( attempt < 4 )) || { tail -50 "$logf"; echo "prime build failed: $cfg" >&2; exit 1; }
+      log "prime $cfg: attempt $attempt failed, retrying in $(( 60 << (attempt - 1) )) s"; stop_daemons "$cfg"
+      sleep $(( 60 << (attempt - 1) ))
     done
     stop_daemons "$cfg"
   fi

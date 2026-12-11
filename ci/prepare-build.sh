@@ -21,6 +21,9 @@ if [[ "$1" == conclude ]]; then
 fi
 
 cd "$CELL_DIR"
+exec 2>>"$CELL_LOG"   # hyperfine hides prepare output; keep errors in the cell log
+# Deletions right after a daemon stop can race with its last writes; retry a few times before failing the cell.
+retry() { local i; for i in 1 2 3 4 5; do "$@" && return 0; echo "prepare: attempt $i failed: $*" >&2; sleep 2; done; return 1; }
 case "$CELL_SCENARIO" in s3|s4|s5|s6|s7|s3-warm|s4-warm|s5-warm|s6-warm|s7-warm) incremental=1 ;; *) incremental=0 ;; esac
 if (( incremental )); then
   if [[ "$CELL_TOOL" == gradle && "$CELL_SCENARIO" != *-warm ]]; then ./gradlew --stop -q >/dev/null 2>&1 || true; fi
@@ -28,15 +31,15 @@ if (( incremental )); then
   if [[ -n "${CELL_MUTATION:-}" ]]; then python3 -I "$(dirname "$0")/mutate.py" $CELL_MUTATION; fi
 elif [[ "$CELL_TOOL" == gradle ]]; then
   ./gradlew --stop -q >/dev/null 2>&1 || true
-  find . -type d \( -name build -o -name .gradle -o -name .kotlin \) -prune -exec rm -rf {} +
+  retry find . -type d \( -name build -o -name .gradle -o -name .kotlin \) -prune -exec rm -rf {} +
   if [[ "$CELL_SCENARIO" == s9 ]]; then
-    find "$GRADLE_USER_HOME" -mindepth 1 -maxdepth 1 ! -name wrapper -exec rm -rf {} +
+    retry find "$GRADLE_USER_HOME" -mindepth 1 -maxdepth 1 ! -name wrapper -exec rm -rf {} +
   fi
 else
-  find . -type d -name target -prune -exec rm -rf {} +
+  retry find . -type d -name target -prune -exec rm -rf {} +
   if [[ "$CELL_SCENARIO" == s9 ]]; then
-    rm -rf "$CELL_M2_REPO"
-    [[ -z "${CELL_MVN_CACHE:-}" ]] || rm -rf "$CELL_MVN_CACHE"
+    retry rm -rf "$CELL_M2_REPO"
+    [[ -z "${CELL_MVN_CACHE:-}" ]] || retry rm -rf "$CELL_MVN_CACHE"
   fi
 fi
 printf '\n===== build start %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$CELL_LOG"

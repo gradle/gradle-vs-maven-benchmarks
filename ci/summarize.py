@@ -82,7 +82,9 @@ def main():
         cdir = os.path.dirname(cp)
         jdir = os.path.dirname(os.path.dirname(cdir))
         hj = os.path.join(cdir, "hyperfine.json")
-        if not os.path.exists(hj):
+        if not os.path.exists(hj) or os.path.getsize(hj) == 0:  # a cell whose build failed leaves no or empty JSON
+            if os.path.exists(hj):
+                print(f"skipping {cdir}: empty hyperfine.json (build failed)", file=sys.stderr)
             continue
         c, env = props(cp), props(os.path.join(jdir, "env.properties"))
         jobs[jdir] = env
