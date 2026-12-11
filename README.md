@@ -17,9 +17,11 @@ Everything runs from one manually triggered workflow. Nothing runs on push.
 | `jhipster-sqlfull` | A JHipster 9.5.0 app with 41 entities, generated once with `--build-tool gradle` and once with `--build-tool maven` (`projects/jhipster-sqlfull/`), with patches in `configs/jhipster-sqlfull/`. |
 
 The patches remove quality and release checks (formatters, checkstyle, enforcer and similar) on both sides, and steps
-that only one side has (PetClinic's Maven-only git properties and CycloneDX SBOM). They set the same test JVM heap on
-both sides and leave compile, test and JAR. JaCoCo is removed on both sides for JHipster and kept on both sides for
-PetClinic.
+that only one side has (PetClinic's Maven-only git properties and CycloneDX SBOM, JHipster's Gradle-only git
+properties). They set the same test JVM heap on both sides and leave compile, test and JAR. JaCoCo is removed on both
+sides for JHipster and kept on both sides for PetClinic. The JHipster Gradle patch also removes a generated
+`eclipse { sourceSets { … } }` block that adds `compileJava`'s own annotation processor output to the main source set,
+which made `compileJava` run on every build, no-op builds included.
 
 **Configurations**
 

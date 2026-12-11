@@ -1,6 +1,6 @@
 --- a/build.gradle
 +++ b/build.gradle
-@@ -30,6 +30,13 @@
+@@ -30,6 +30,15 @@
  }
  
  apply from: "gradle/spring-boot.gradle"
@@ -11,21 +11,31 @@
 +tasks.withType(Test).configureEach {
 +    jacoco.enabled = false
 +}
++// Benchmark equivalence (PLAN.md decision 38): pom.xml runs git-commit-id only in the prod profile, so no git.properties.
++tasks.named("generateGitProperties") { enabled = false }
  apply from: "gradle/liquibase.gradle"
  // jhipster-needle-gradle-apply-from - JHipster will add additional gradle scripts to be applied here
  
---- a/gradle/spring-boot.gradle
-+++ b/gradle/spring-boot.gradle
-@@ -42,7 +42,8 @@
-         events = ['FAILED', 'SKIPPED']
-         exceptionFormat = "full"
+@@ -39,15 +48,10 @@
      }
--    jvmArgs += '-Xmx512m'
-+    // Benchmark equivalence (PLAN.md decision 14): same heap as surefire (pom.xml argLine -Xmx1G) and integrationTest.
-+    maxHeapSize = "1G"
+ }
  
-     systemProperty('spring.profiles.active', springTestProfiles)
+-eclipse {
+-    sourceSets {
+-        main {
+-            java {
+-                srcDirs += ["build/generated/sources/annotationProcessor/java/main"]
+-            }
+-        }
+-    }
+-}
++// Benchmark (PLAN.md decision 38): removed the generated block below. Inside eclipse {}, sourceSets is the project's main
++// source set, so it added compileJava's own annotation processor output to its sources and compileJava re-ran on every
++// build, no-op builds included. Maven does not have this problem. Original:
++// eclipse { sourceSets { main { java { srcDirs += ["build/generated/sources/annotationProcessor/java/main"] } } } }
  
+ dependencies {
+     implementation libs.jhipster.framework
 --- a/gradle/profile_dev.gradle
 +++ b/gradle/profile_dev.gradle
 @@ -24,11 +24,15 @@
@@ -47,3 +57,15 @@
          }
      }
  }
+--- a/gradle/spring-boot.gradle
++++ b/gradle/spring-boot.gradle
+@@ -42,7 +42,8 @@
+         events = ['FAILED', 'SKIPPED']
+         exceptionFormat = "full"
+     }
+-    jvmArgs += '-Xmx512m'
++    // Benchmark equivalence (PLAN.md decision 14): same heap as surefire (pom.xml argLine -Xmx1G) and integrationTest.
++    maxHeapSize = "1G"
+ 
+     systemProperty('spring.profiles.active', springTestProfiles)
+ 
