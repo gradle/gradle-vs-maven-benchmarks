@@ -26,9 +26,11 @@ SCENARIOS = {"s2": "S2 clean build with tests", "s3": "S3 no-op build", "s4": "S
              "s7-warm": "S7 change in a test, warm daemon",
              "s8": "S8 fresh checkout, local build cache",
              "s8-jars": "S8, Maven default cache config (restores JARs only)", "s9": "S9 cold first build"}
-CONFIGS = ["gradle-default", "gradle-tuned", "maven4-default", "maven4-tuned"]
+CONFIGS = ["gradle-default", "gradle-tuned", "maven4-default", "maven4-tuned", "maven39-default", "maven39-tuned"]
 CONFIG_NAMES = {"gradle-default": "Gradle default", "gradle-tuned": "Gradle tuned",
-                "maven4-default": "Maven 4 default", "maven4-tuned": "Maven 4 tuned"}
+                "maven4-default": "Maven 4 default", "maven4-tuned": "Maven 4 tuned",
+                "maven39-default": "Maven 3.9 default", "maven39-tuned": "Maven 3.9 tuned"}
+MAVEN_LINES = {"maven4": "Maven 4", "maven39": "Maven 3.9"}  # a run compares Gradle with one line (MAVEN_LINE)
 PROJECTS = ["spring-petclinic", "medium", "jhipster-sqlfull"]
 
 
@@ -130,10 +132,13 @@ def main():
            "|---|---|---|---:|---:|---:|---:|"]
     for p in projects:
         for s in order({k[1] for k in g if k[0] == p}, list(SCENARIOS)):
-            pairs = [("default vs default", (p, s, "gradle-default"), (p, s, "maven4-default")),
-                     ("tuned vs tuned", (p, s, "gradle-tuned"), (p, s, "maven4-tuned"))]
-            if s == "s8-jars":  # Gradle's S8 against Maven's JARs-only S8
-                pairs = [("tuned vs tuned", (p, "s8", "gradle-tuned"), (p, s, "maven4-tuned"))]
+            pairs = []
+            for ml, mname in MAVEN_LINES.items():
+                if s == "s8-jars":  # Gradle's S8 against Maven's JARs-only S8
+                    pairs.append((f"tuned vs tuned, {mname}", (p, "s8", "gradle-tuned"), (p, s, f"{ml}-tuned")))
+                else:
+                    pairs += [(f"default vs default, {mname}", (p, s, "gradle-default"), (p, s, f"{ml}-default")),
+                              (f"tuned vs tuned, {mname}", (p, s, "gradle-tuned"), (p, s, f"{ml}-tuned"))]
             for pair, gk, mk in pairs:
                 if gk not in g or mk not in g:
                     continue

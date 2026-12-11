@@ -8,6 +8,8 @@
 # Environment (all optional):
 #   SCENARIOS      comma-separated subset of s2,s3,s4,s5,s6,s7,s8,s9 (default: all)
 #   RUNS           measured builds per cell for every scenario, for quick local checks (default: S2-S8 3, S9 2)
+#   MAVEN_LINE     4 (default): Maven 4.0.0-rc-3 and mvnd 2.0.0-rc-3, configs maven4-*;
+#                  3: Maven 3.9.16 and mvnd 1.0.6, configs maven39-*. Gradle runs the same in both.
 #   BENCH_TOOLS    tools installed by ci/setup-tools.sh (default: work/tools)
 #   BENCH_WORK     work copies, user homes and caches (default: $RUNNER_TEMP/bench-work, else $TMPDIR/bench-work).
 #                  Must be outside any Git repository: PetClinic's Maven build runs git-commit-id-maven-plugin, which
@@ -38,10 +40,13 @@ WORK="${BENCH_WORK:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}/bench-work}/$PROJECT"
 mkdir -p "$WORK"; WORK="$(cd "$WORK" && pwd -P)"
 if git -C "$WORK" rev-parse --git-dir >/dev/null 2>&1; then echo "BENCH_WORK must be outside any Git repository: $WORK" >&2; exit 1; fi
 OUT="${BENCH_RESULTS:-$REPO/results}/$PROJECT/repeat-$REPEAT"
-export MAVEN_HOME="$BENCH_TOOLS/apache-maven-4.0.0-rc-3"
+case "${MAVEN_LINE:-4}" in
+  4) ML=maven4;  export MAVEN_HOME="$BENCH_TOOLS/apache-maven-4.0.0-rc-3" MVND="$BENCH_TOOLS/mvnd/bin/mvnd" ;;
+  3) ML=maven39; export MAVEN_HOME="$BENCH_TOOLS/apache-maven-3.9.16"    MVND="$BENCH_TOOLS/mvnd1/bin/mvnd" ;;
+  *) echo "MAVEN_LINE must be 4 or 3" >&2; exit 2 ;;
+esac
 MVN="$MAVEN_HOME/bin/mvn"
 export HYPERFINE="$BENCH_TOOLS/bin/hyperfine"
-export MVND="$BENCH_TOOLS/mvnd/bin/mvnd"
 HEAP="-Xmx2g"   # build JVM heap on every side: org.gradle.jvmargs and MAVEN_OPTS
 [[ -x "$MVN" && -x "$MVND" && -x "$HYPERFINE" ]] || { echo "tools missing in $BENCH_TOOLS; run ci/setup-tools.sh" >&2; exit 1; }
 [[ -n "${JAVA_HOME:-}" && -x "$JAVA_HOME/bin/java" ]] || { echo "JAVA_HOME must point to a JDK 21" >&2; exit 1; }
@@ -52,7 +57,7 @@ if [[ -e "$HOME/.m2/settings.xml" ]]; then
   echo "warning: ~/.m2/settings.xml exists and applies to the Maven builds" >&2
 fi
 
-CONFIGS=(gradle-default gradle-tuned maven4-default maven4-tuned)
+CONFIGS=(gradle-default gradle-tuned "$ML-default" "$ML-tuned")
 start=$(( (REPEAT - 1) % ${#CONFIGS[@]} ))
 ORDER=("${CONFIGS[@]:start}" "${CONFIGS[@]:0:start}")
 
@@ -126,7 +131,7 @@ prepare_workcopy() {
   rsync -a "${excludes[@]}" "$src/" "$dir/project/"
   if [[ -f "$cfgdir/equivalence.patch" ]]; then (cd "$dir/project" && patch -p1 -s -N < "$cfgdir/equivalence.patch"); fi
   if [[ -f "$cfgdir/equivalence-$tool.patch" ]]; then (cd "$dir/project" && patch -p1 -s -N < "$cfgdir/equivalence-$tool.patch"); fi
-  [[ "$cfg" == maven4-tuned ]] && rsync -a "$cfgdir/maven-tuned/" "$dir/project/"
+  [[ "$cfg" == maven*-tuned ]] && rsync -a "$cfgdir/maven-tuned/" "$dir/project/"
   return 0
 }
 
@@ -147,13 +152,13 @@ cmd_for() { # <config> <s2..s9|prime>
         if [[ "$scen" == s2 || "$scen" == prime ]]; then c+=" --no-build-cache"; else c+=" --build-cache"; fi
       fi
       c+=" build" ;;
-    maven4-*)
+    maven*-*)
       if [[ "$scen" == *-warm ]]; then c="$MVND -B -Dmvnd.maxHeapSize=${HEAP#-Xmx}"; else c="$MVN -B"; fi
       (( offline )) && c+=" -o"
       c+=" -ntp"
-      [[ "$cfg" == maven4-tuned ]] && c+=" -T 1C"
+      [[ "$cfg" == maven*-tuned ]] && c+=" -T 1C"
       c+=" -Dmaven.repo.local=$dir/m2-repository"
-      if [[ "$cfg" == maven4-tuned ]]; then
+      if [[ "$cfg" == maven*-tuned ]]; then
         c+=" -Dmaven.build.cache.location=$dir/maven-build-cache"
         [[ "$scen" == s2 || "$scen" == prime ]] && c+=" -Dmaven.build.cache.enabled=false"
       fi
@@ -167,8 +172,8 @@ cell_env() { # <config>
   local dir="$WORK/$1"
   case "$1" in
     gradle-*) export CELL_TOOL=gradle GRADLE_USER_HOME="$dir/gradle-user-home"; unset MAVEN_OPTS CELL_M2_REPO CELL_MVN_CACHE ;;
-    maven4-*) export CELL_TOOL=maven MAVEN_OPTS="$HEAP" CELL_M2_REPO="$dir/m2-repository"
-              if [[ "$1" == maven4-tuned ]]; then export CELL_MVN_CACHE="$dir/maven-build-cache"; else unset CELL_MVN_CACHE; fi
+    maven*-*) export CELL_TOOL=maven MAVEN_OPTS="$HEAP" CELL_M2_REPO="$dir/m2-repository"
+              if [[ "$1" == maven*-tuned ]]; then export CELL_MVN_CACHE="$dir/maven-build-cache"; else unset CELL_MVN_CACHE; fi
               unset GRADLE_USER_HOME ;;
   esac
   export CELL_DIR="$dir/project"
@@ -176,7 +181,7 @@ cell_env() { # <config>
 
 stop_daemons() { # <config>
   if [[ "$1" == gradle-* ]]; then (cd "$WORK/$1/project" && GRADLE_USER_HOME="$WORK/$1/gradle-user-home" ./gradlew --stop -q) >/dev/null 2>&1 || true; fi
-  if [[ "$1" == maven4-tuned ]]; then "$MVND" --stop >/dev/null 2>&1 || true; fi
+  if [[ "$1" == maven*-tuned ]]; then "$MVND" --stop >/dev/null 2>&1 || true; fi
 }
 
 # Untimed: dependencies for the offline S2/S8 builds, and the Gradle distribution for every scenario.
@@ -248,7 +253,7 @@ if has s2; then
   for cfg in "${ORDER[@]}"; do cell s2 "$cfg" "$S2_WARMUPS" "$S2_RUNS"; done
   guard_rc=0
   for pair in default tuned; do
-    bash "$CI/equivalence-guard.sh" "$WORK/gradle-$pair/project" "$WORK/maven4-$pair/project" \
+    bash "$CI/equivalence-guard.sh" "$WORK/gradle-$pair/project" "$WORK/$ML-$pair/project" \
       > "$OUT/equivalence-$pair.txt" 2>&1 || guard_rc=1
     log "equivalence $pair: $(tail -1 "$OUT/equivalence-$pair.txt")"
   done
@@ -278,7 +283,7 @@ if has s8; then
     [[ "$cfg" == *-tuned ]] || continue
     # Start from an empty build cache; the fill build (untimed) populates it.
     rm -rf "$WORK/$cfg/gradle-user-home/caches/build-cache-1" "$WORK/$cfg/maven-build-cache"
-    if [[ "$cfg" == maven4-tuned ]]; then
+    if [[ "$cfg" == maven*-tuned ]]; then
       # S8 (headline): Maven also caches classes, test classes and test reports, so both tools end in the same state.
       # S8-jars: the default cache config, which restores only the JARs (README "Scenarios").
       mcfg="$WORK/$cfg/project/.mvn/maven-build-cache-config.xml"

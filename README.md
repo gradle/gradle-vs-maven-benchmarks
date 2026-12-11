@@ -31,8 +31,12 @@ which made `compileJava` run on every build, no-op builds included.
 | Gradle tuned | `./gradlew build --parallel --build-cache --configuration-cache` |
 | Maven 4 default | `mvn -B -ntp verify` |
 | Maven 4 tuned | `mvn -B -ntp -T 1C verify` with maven-build-cache-extension 1.3.0 (`configs/*/maven-tuned/.mvn/`) |
+| Maven 3.9 default | as Maven 4 default |
+| Maven 3.9 tuned | as Maven 4 tuned |
 
-Gradle 9.9.3 (each project's wrapper), Maven 4.0.0-rc-3, Temurin JDK 21. The build JVM gets `-Xmx2g` on both sides.
+Gradle 9.9.3 (each project's wrapper), Maven 4.0.0-rc-3 and Maven 3.9.16, Temurin JDK 21. The build JVM gets `-Xmx2g`
+on both sides. A run compares Gradle with one Maven line (input `maven`): each job runs Gradle default, Gradle tuned
+and that line's default and tuned configs, so every ratio comes from one VM.
 S2 runs the tuned configs with the build cache off. S3–S8 run them with the build cache on.
 
 S8 compares equal end states. Gradle restores every task output from the cache, compiled classes and test results
@@ -52,7 +56,7 @@ S8-jars repeats S8 for Maven tuned with the default config, to show its JARs-onl
 | S7 | As S3, then a non-ABI change to the S4 class's test. | `build` / `verify` |
 | S8 | One fill build populates the local build cache. Before each timed build: stop daemons; delete build output and `.gradle/`. The build cache, the Gradle user home and the local Maven repository stay, as a CI cache would restore them. Tuned configs only. | `build` / `verify` |
 | S8-jars | As S8, Maven tuned only, with the extension's default cache config. | `verify` |
-| S3–S7 warm | As S3–S7, tuned configs only, but the daemon stays up: Gradle's daemon, and mvnd 2.0.0-rc-3 (which embeds Maven 4.0.0-rc-3) for Maven. | `build` / `verify` |
+| S3–S7 warm | As S3–S7, tuned configs only, but the daemon stays up: Gradle's daemon, and mvnd 2.0.0-rc-3 (which embeds Maven 4.0.0-rc-3) or mvnd 1.0.6 (Maven 3.9) for Maven. | `build` / `verify` |
 | S9 | Stop daemons; empty the Gradle user home (except the Gradle distribution), the local Maven repository and the Maven build cache. | `build` / `verify`, downloading dependencies |
 
 S2–S9 run every timed build in a fresh process with daemons stopped, as on a CI agent. S3–S7 also run warm for the
@@ -80,6 +84,7 @@ Actions → **benchmark** → **Run workflow**. Inputs:
 | `projects` | `spring-petclinic,medium,jhipster-sqlfull` | comma-separated |
 | `repeats` | `5` | jobs per project |
 | `scenarios` | `s2,s3,s4,s5,s6,s7,s8,s9` | comma-separated |
+| `maven` | `4` | `4` (Maven 4.0.0-rc-3, mvnd 2.0.0-rc-3) or `3.9` (Maven 3.9.16, mvnd 1.0.6) |
 
 Each job uploads a `results-<project>-<repeat>` artifact with hyperfine JSON, build logs and the runner record. A final
 job combines them into `results.csv` (one row per measured build) and `summary.md`, uploads both as the `summary`
